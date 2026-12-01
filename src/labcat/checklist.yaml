@@ -325,15 +325,16 @@ items:
     label:
       en: Consent form and information letter for participants
       "no": Utformet samtykkeerklæring og informasjonsskriv til forskningsdeltakere
-    core: {personal_data: "yes"}
-    suggest:
-      - {when: {personal_data: "no"}, state: not_relevant, reason: "anonymous data; participants get information but no consent form is needed"}
+    core: true
     fields: [link]
     help: |
       Say clearly what is collected, how long it is kept, that anonymised data will be shared
       openly, and how participants can withdraw. Sikt has templates; REK and IPS-REC check these
-      documents closely.
-    links: [sikt_notify]
+      documents closely, and IPS-REC asks for them with every application.
+
+      Also for anonymous data: participants get an information letter and give consent (e.g. a
+      consent page at the start of an online study), even if no personal data are stored.
+    links: [sikt_notify, ips_rec_page]
     added: 2026-12
 
   - id: participant_rights
@@ -571,8 +572,6 @@ items:
       en: Collected consent from participants
       "no": Innhentet samtykke fra forskningsdeltagere
     core: false
-    suggest:
-      - {when: {personal_data: "no"}, state: not_relevant, reason: "anonymous data"}
     help: |
       Store signed consent forms (or electronic consent) as described in the data management
       plan, separately from the data.
