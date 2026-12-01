@@ -437,8 +437,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return render(request, "new.html")
 
     @app.get("/new/wizard", response_class=HTMLResponse)
-    def new_wizard(request: Request):
-        return form_page(request, "wizard", {"contact": settings.user, "status": "planned"})
+    def new_wizard(request: Request, project: str = ""):
+        values = {"contact": settings.user, "status": "planned"}
+        pr = cat.projects.get(project)
+        if pr:  # a new dataset for this project: who and when come from the project
+            values |= {"project": pr.id, "contact": pr.leader, "contributors": [m for m in pr.members if m != pr.leader],
+                       "slack": {"channel": pr.slack.channels[0] if pr.slack.channels else None},
+                       "collected": {"start": pr.period.start, "end": pr.period.end}}
+        return form_page(request, "wizard", values)
 
     @app.get("/new/quick", response_class=HTMLResponse)
     def new_quick(request: Request):
@@ -669,6 +675,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         state = values.get("state")
         msg = f"{item.title}: {checklist.STATES[state].lower()}." if state else f"{item.title}: saved."
         return redirect(back, msg)
+
+    @app.post("/p/{project_id}/datasets")
+    async def project_link_datasets(request: Request, project_id: str):
+        pr = get_project(project_id)
+        form = await read_form(request)
+        ids = [x for x in form.getlist("dataset") if x]
+        if not ids:
+            return redirect(f"/p/{pr.id}#datasets", "Pick at least one dataset.")
+        try:
+            cat.set_datasets_project(ids, pr.id, current_user(request))
+        except StoreError as e:
+            return redirect(f"/p/{pr.id}#datasets", str(e))
+        return redirect(f"/p/{pr.id}#datasets", f"Linked {len(ids)} dataset{'s' if len(ids) > 1 else ''} to this project.")
+
+    @app.post("/p/{project_id}/datasets/{dataset_id}/unlink")
+    def project_unlink_dataset(request: Request, project_id: str, dataset_id: str):
+        pr = get_project(project_id)
+        if get_ds(dataset_id).project != pr.id:
+            raise HTTPException(400)
+        cat.set_datasets_project([dataset_id], None, current_user(request))
+        return redirect(f"/p/{pr.id}#datasets", "Dataset unlinked. It is kept in the catalog.")
 
     @app.post("/p/{project_id}/upgrade")
     def project_upgrade(request: Request, project_id: str):

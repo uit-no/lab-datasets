@@ -977,3 +977,19 @@ a.avatar:hover { text-decoration: none; filter: brightness(0.97); }
 .docs-hint { margin: 10px 0 0; }
 .ck-item:target, .ck-item.is-target { animation: ck-flash 1.6s ease-out; border-radius: 8px; }
 @keyframes ck-flash { 0%, 40% { background: var(--accent-soft); box-shadow: 0 0 0 6px var(--accent-soft); } 100% { background: transparent; box-shadow: none; } }
+
+/* datasets on the project page */
+.ds-linked li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.inline-form { display: inline; margin-left: auto; }
+.icon-btn-sm { width: 26px; height: 26px; color: var(--text-3); }
+.icon-btn-sm:hover { color: var(--danger); }
+#datasets .btn-row { margin-top: 10px; }
+.ds-pick { margin-top: 10px; }
+.ds-pick > summary { cursor: pointer; color: var(--accent-text); display: inline-flex; gap: 4px; align-items: center; }
+.ds-pick form { display: grid; gap: 8px; margin-top: 8px; }
+.ds-pick-filter { font-size: 0.88rem; }
+.ds-pick-list { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 4px; }
+.ds-pick-opt { display: flex; gap: 8px; align-items: flex-start; padding: 5px 6px; border-radius: 6px; font-size: 0.88rem; cursor: pointer; }
+.ds-pick-opt:hover { background: var(--surface-2); }
+.ds-pick-opt input { margin-top: 3px; }
+.warn-text { color: var(--warn); }

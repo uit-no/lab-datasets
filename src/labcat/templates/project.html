@@ -254,14 +254,43 @@
       </dl>
     </section>
 
-    <section class="card facts">
+    <section class="card facts" id="datasets">
       <h2 class="card-title">{{ icon("database") }} Datasets</h2>
       {% if datasets %}
-      <ul class="plain-list">
-        {% for d in datasets %}<li>{{ icon("database") }} <a href="/d/{{ d.id }}">{{ d.title }}</a> {{ status_badge(d.status) }}</li>{% endfor %}
+      <ul class="plain-list ds-linked">
+        {% for d in datasets %}
+        <li>{{ icon("database") }} <a href="/d/{{ d.id }}">{{ d.title }}</a> {{ status_badge(d.status) }}
+          <form method="post" action="/p/{{ pr.id }}/datasets/{{ d.id }}/unlink" class="inline-form"
+                data-confirm="Unlink “{{ d.title }}” from this project? The dataset stays in the catalog.">
+            <button class="icon-btn icon-btn-sm" title="Unlink from this project" aria-label="Unlink {{ d.title }}">{{ icon("x") }}</button>
+          </form>
+        </li>
+        {% endfor %}
       </ul>
       {% else %}
-      <p class="small muted">None yet. Link a dataset to this project in the dataset's <em>Ethics &amp; sharing</em> section.</p>
+      <p class="small muted">None yet. Link the datasets collected in this project, or describe a new one.</p>
+      {% endif %}
+      <div class="btn-row">
+        <a class="btn btn-sm" href="/new/wizard?project={{ pr.id }}">{{ icon("plus") }} New dataset</a>
+      </div>
+      {% set others = cat.datasets.values()|rejectattr("project", "equalto", pr.id)|rejectattr("status", "equalto", "retired")|sort(attribute="id", reverse=True)|list %}
+      {% if others %}
+      <details class="ds-pick">
+        <summary class="small">{{ icon("link") }} Link existing datasets</summary>
+        <form method="post" action="/p/{{ pr.id }}/datasets" data-encode>
+          <input type="search" class="ds-pick-filter" placeholder="Filter…" aria-label="Filter datasets" data-ds-filter>
+          <div class="ds-pick-list">
+            {% for d in others %}
+            <label class="ds-pick-opt" data-ds-opt="{{ (d.title ~ ' ' ~ d.id)|lower }}">
+              <input type="checkbox" name="dataset" value="{{ d.id }}">
+              <span>{{ d.title }} <span class="mono muted small">{{ d.id }}</span>
+                {% if d.project and d.project in cat.projects %}<span class="small warn-text">· now in “{{ cat.projects[d.project].title }}”</span>{% endif %}</span>
+            </label>
+            {% endfor %}
+          </div>
+          <button class="btn btn-sm btn-primary">{{ icon("link") }} Link selected</button>
+        </form>
+      </details>
       {% endif %}
     </section>
 

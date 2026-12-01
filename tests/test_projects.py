@@ -124,3 +124,21 @@ def test_form_and_documents(client):
     assert 'href="https://uitno.sharepoint.com/ips"' in page and "1 of" in page
     client.post(f"{url}/items/protocol", data={"state": "not_relevant"})
     assert "#item-protocol" not in client.get(url).text
+
+
+def test_link_datasets_from_project(client):
+    url = create(client)
+    for i in (1, 2, 3):
+        client.post("/new", data={"_mode": "quick", **minimal(id=f"2020-study-{i}", title=f"Study {i}")})
+    page = client.get(url).text
+    assert "Link existing datasets" in page and f"/new/wizard?project=2027-pupil-tms" in page
+    r = client.post(f"{url}/datasets", data={"dataset": ["2020-study-1", "2020-study-2"]})
+    assert r.status_code == 303
+    cat = client.app.state.cat
+    assert [d.id for d in cat.datasets_of("2027-pupil-tms")] == ["2020-study-1", "2020-study-2"]
+    assert cat.git.log(limit=1)[0].subject == "Link 2020-study-1, 2020-study-2 to project 2027-pupil-tms"
+    assert 'Project: <a href="/p/2027-pupil-tms"><strong>Pupil and TMS</strong></a>' in client.get("/d/2020-study-1").text
+    client.post(f"{url}/datasets/2020-study-1/unlink")
+    assert [d.id for d in cat.datasets_of("2027-pupil-tms")] == ["2020-study-2"]
+    wizard = client.get("/new/wizard?project=2027-pupil-tms").text
+    assert '<option value="2027-pupil-tms" selected' in wizard and 'value="tms-pupil"' in wizard

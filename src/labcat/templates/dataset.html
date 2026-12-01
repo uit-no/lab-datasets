@@ -21,6 +21,7 @@
     <h1>{{ ds.title }}</h1>
     <p class="ds-byline">
       {{ icon("user") }} Contact: <strong>{{ person_link(ds.contact) }}</strong>
+      {% if ds.project and ds.project in cat.projects %}<span class="sep">·</span>{{ icon("flask-conical") }} Project: <a href="/p/{{ ds.project }}"><strong>{{ cat.projects[ds.project].title }}</strong></a>{% endif %}
       {% if ds.collected.start %}<span class="sep">·</span>{{ icon("calendar") }} {{ ds.collected.start }}{% if ds.collected.end %} – {{ ds.collected.end }}{% endif %}{% endif %}
       {% if last %}<span class="sep">·</span>{{ icon("clock") }} Updated {{ last.date|ago }} by {{ last.author_name }}{% endif %}
     </p>

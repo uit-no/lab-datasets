@@ -584,6 +584,38 @@ class Catalog:
         data["dmp"] = {k: v for k, v in answers.items() if v not in ("", None, [])}
         return self.save_project(data, author, base_sha)
 
+    def set_datasets_project(self, dataset_ids: list[str], project_id: str | None, author: Person) -> str | None:
+        """Link datasets to a project (or unlink them with None), in one commit."""
+        with self.lock:
+            self._sync_step(self.git.pull)
+            self.refresh()
+            if project_id and project_id not in self.projects:
+                raise StoreError("This project does not exist (any more).")
+            paths, changed = [], []
+            for did in dataset_ids:
+                ds = self.datasets.get(did)
+                if ds is None:
+                    raise StoreError(f"The dataset '{did}' does not exist (any more).")
+                if ds.project == project_id:
+                    continue
+                data = ds.to_yaml_data()
+                if project_id:
+                    data["project"] = project_id
+                else:
+                    data.pop("project", None)
+                path = self.path_of(did)
+                self._write(path, yamlio.render(self.parse(data).to_yaml_data(), self._read(path)))
+                paths.append(path)
+                changed.append(did)
+            if not paths:
+                return None
+            pid = project_id or self.datasets[changed[0]].project
+            verb = "Link" if project_id else "Unlink"
+            msg = f"{verb} {', '.join(changed)} {'to' if project_id else 'from'} project {pid}"
+            sha = self._commit(paths, msg, author)
+            self.refresh()
+            return sha
+
     def upgrade_project(self, project_id: str, author: Person) -> SaveResultProject:
         data = self.projects[project_id].to_yaml_data()
         version = checklist.load().version

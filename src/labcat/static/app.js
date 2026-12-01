@@ -178,6 +178,12 @@
   revealHash();
   window.addEventListener("hashchange", revealHash);
 
+  // Filter for the "link existing datasets" list.
+  document.querySelectorAll("[data-ds-filter]").forEach((input) => input.addEventListener("input", () => {
+    const q = input.value.trim().toLowerCase();
+    input.form.querySelectorAll("[data-ds-opt]").forEach((o) => (o.hidden = q && !o.dataset.dsOpt.includes(q)));
+  }));
+
   // Forms with data-confirm ask first, in a styled dialog.
   const confirmDialog = (message) => new Promise((resolve) => {
     const d = document.createElement("dialog");
