@@ -223,13 +223,14 @@ def _prune(v):
     return v
 
 
-ItemStateName = Literal["open", "done", "not_done", "not_relevant"]
+ItemStateName = Literal["open", "waiting", "done", "not_done", "not_relevant"]
 
 
 class ItemState(Model):
     """What a project recorded for one checklist item."""
 
     state: ItemStateName = "open"
+    sent: Annotated[dt.date | None, BeforeValidator(_blank_to_none)] = None  # when an application was sent
     date: Annotated[dt.date | None, BeforeValidator(_blank_to_none)] = None
     reference: OptStr = None
     link: OptWebUrl = None

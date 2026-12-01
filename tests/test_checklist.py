@@ -56,16 +56,34 @@ def test_psych_project_shows_few_items_and_folds_the_rest():
     assert len(core) <= 14
     rek = st.by_id("rek_apply")
     assert rek.suggestion.state == "not_relevant" and rek.state == "open"  # suggested, not answered
-    assert st.next.id == "teams"
+    assert st.next.id == "protocol"  # needed for the pre-approval, which every application waits for
     assert all(s.applies for s in st.items)  # faculty items are always part of the export
 
 
 def test_unsure_needs_rek_assessment_before_ips_rec():
     cl = checklist.load()
     st = checklist.evaluate(cl, project(answers=PSYCH | {"health_research": "unsure"}))
-    assert [x.id for x in st.by_id("ips_rec").locked_by] == ["rek_assessment"]
-    pr = project(answers=PSYCH | {"health_research": "unsure"}, items={"rek_assessment": {"state": "done"}})
+    assert "rek_assessment" in [x.id for x in st.by_id("ips_rec").locked_by]
+    assert st.next.id == "rek_assessment"  # REK takes longest and needs nothing first
+    done = {x: {"state": "done"} for x in ("rek_assessment", "inst_leader_pre", "protocol", "consent_info", "dmp")}
+    pr = project(answers=PSYCH | {"health_research": "unsure"}, items=done)
     assert checklist.evaluate(cl, pr).by_id("ips_rec").locked_by == []
+
+
+def test_todo_order_and_waiting():
+    cl = checklist.load()
+    st = checklist.evaluate(cl, project(answers=PSYCH))
+    groups = dict(st.todo_groups())
+    assert list(groups) == ["start", "work", "tick"]
+    assert {"inst_leader_pre", "ips_rec", "sikt"} <= {s.id for s in groups["start"]}
+    assert [s.id for s in groups["work"]][:3] == ["protocol", "dmp", "consent_info"]  # needed for applications first
+    assert {x.id for x in st.by_id("consent_info").needed_for} == {"ips_rec", "sikt"}
+    pr = project(answers=PSYCH, items={"protocol": {"state": "done"}})
+    assert checklist.evaluate(cl, pr).next.id == "inst_leader_pre"
+    pr = project(answers=PSYCH, items={"protocol": {"state": "done"}, "inst_leader_pre": {"state": "waiting", "sent": "2026-11-01"}})
+    st = checklist.evaluate(cl, pr)
+    assert st.stage == "approvals" and st.by_id("inst_leader_pre").group == "waiting"
+    assert "waiting" in dict(st.todo_groups()) and st.next.id in ("dmp", "consent_info")
 
 
 def test_changed_answers_keep_recorded_items():
@@ -116,7 +134,7 @@ def test_email_draft():
     cl = checklist.load()
     pr = project(items={"protocol": {"state": "done", "link": "https://teams.example/protocol"}})
     d = checklist.render_email(cl, "institute_leader", "no", {"title": "Test", "to": "leder@uit.no"}, pr)
-    assert "«Test»" in d["body"] and "https://teams.example/protocol" in d["body"] and "(ikke lenket ennå)" in d["body"]
+    assert "«Test»" in d["body"] and "forhåndsgodkjenning" in d["body"] and "https://teams.example/protocol" in d["body"]
     assert d["mailto"].startswith("mailto:leder@uit.no?subject=")
 
 

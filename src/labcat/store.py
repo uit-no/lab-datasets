@@ -557,9 +557,11 @@ class Catalog:
             data = pr.to_yaml_data()
             # Fields not in `values` keep their value; empty ones are cleared.
             entry = dict(data.get("items", {}).get(item_id, {}))
-            for k in ("state", "date", "reference", "link", "note"):
+            for k in ("state", "sent", "date", "reference", "link", "note"):
                 if k in values:
                     entry[k] = values[k]
+            if entry.get("state") == "waiting" and not entry.get("sent"):
+                entry["sent"] = dt.date.today().isoformat()  # "sent" button: today, unless a date was given
             entry = {k: v for k, v in entry.items() if v not in (None, "")}
             if item.link_target == "teams":
                 link = entry.pop("link", None)
@@ -569,7 +571,8 @@ class Catalog:
                 data.get("items", {}).pop(item_id, None)
             else:
                 data.setdefault("items", {})[item_id] = entry
-            state = checklist.STATES.get(entry.get("state", "open"), "").lower()
+            state = checklist.STATES.get(entry.get("state", "open"), "")
+            state = state[:1].lower() + state[1:]
             return self.save_project(
                 data, author, self.project_shas.get(project_id),
                 message=f"Project {project_id}: {item.title} – {state}",

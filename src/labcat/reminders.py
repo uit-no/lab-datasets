@@ -25,13 +25,16 @@ def project_lines(pr, st: checklist.ProjectStatus, today: dt.date) -> list[str]:
         lines.append("Answer the start questions, so the guide knows which approvals you need.")
     if not pr.teams:
         lines.append("No Teams linked yet: set one up for the project's documents.")
+    for s in st.items:
+        if s.state == "waiting" and s.waiting_days is not None and s.waiting_days >= max(7, s.item.wait_days):
+            lines.append(f"{s.item.title}: sent {s.data.sent:%-d %b}, still waiting after {s.waiting_days} days. Time to ask?")
     for s in st.attention:
         when = f"overdue since {s.due:%-d %b %Y}" if s.overdue else f"due {s.due:%-d %b %Y}"
         lines.append(f"{s.item.title}: {when}.")
     start = checklist.to_date(pr.period.start)
     if start and start <= today:
         open_before = [s for s in st.items if s.applies and s.core and s.item.phase == "before"
-                      and s.state in ("open", "not_done") and s.id != "teams"]
+                      and s.state in ("open", "not_done", "waiting") and s.id != "teams"]
         if open_before:
             names = ", ".join(s.item.title for s in open_before[:4]) + (" …" if len(open_before) > 4 else "")
             lines.append(f"The project has started, but these are still open: {names}.")

@@ -23,10 +23,19 @@ from . import yamlio
 PATH = Path(__file__).with_name("checklist.yaml")
 FIGURES = Path(__file__).parent / "static" / "help"
 
-STATES = {"open": "Not assessed", "done": "Done", "not_done": "Not done", "not_relevant": "Not relevant"}
+STATES = {"open": "Not assessed", "waiting": "Sent, waiting for answer", "done": "Done", "not_done": "Not done",
+          "not_relevant": "Not relevant"}
 STATE_LABELS = {
-    "en": {"open": "Not assessed", "done": "Done", "not_done": "Not done", "not_relevant": "Not relevant"},
-    "no": {"open": "Ikke vurdert", "done": "Utført", "not_done": "Ikke utført", "not_relevant": "Ikke relevant"},
+    "en": {"open": "Not assessed", "waiting": "Sent, waiting for answer", "done": "Done", "not_done": "Not done", "not_relevant": "Not relevant"},
+    "no": {"open": "Ikke vurdert", "waiting": "Sendt, venter på svar", "done": "Utført", "not_done": "Ikke utført", "not_relevant": "Ikke relevant"},
+}
+EFFORTS = ("turnaround", "work", "tick")
+# Groups of the To do list, in order.
+GROUPS = {
+    "start": "Start these first: they wait for others",
+    "waiting": "Waiting for others",
+    "work": "Takes some work",
+    "tick": "Just tick off",
 }
 PHASES = {"before": "Before start", "running": "While the project runs", "closing": "Closing the project"}
 PHASE_TITLES = {
@@ -82,11 +91,21 @@ class Item:
     links: list[str] = field(default_factory=list)
     email: str | None = None
     document: str | None = None  # name of the document this item links to (Documents tab)
+    effort: str = "tick"  # turnaround | work | tick
+    wait: dict | None = None  # usual waiting time of a turnaround item: {days, text}
     retired: str | None = None
 
     @property
     def title(self) -> str:
         return self.label["en"]
+
+    @property
+    def turnaround(self) -> bool:
+        return self.effort == "turnaround"
+
+    @property
+    def wait_days(self) -> int:
+        return int((self.wait or {}).get("days", 0))
 
     def in_version(self, version: str) -> bool:
         return self.added <= version and (not self.retired or self.retired > version)
@@ -168,6 +187,10 @@ def problems(cl: Checklist) -> list[str]:
         for link in i.links:
             if link not in cl.links:
                 out.append(f"{i.id}: unknown link '{link}'")
+        if i.effort not in EFFORTS:
+            out.append(f"{i.id}: unknown effort '{i.effort}'")
+        if i.wait and (not i.turnaround or "days" not in i.wait or "text" not in i.wait):
+            out.append(f"{i.id}: wait needs effort: turnaround, days and text")
         if i.document and "link" not in i.fields:
             out.append(f"{i.id}: a document item needs the 'link' field")
         if i.email and i.email not in cl.emails:
@@ -296,6 +319,7 @@ class ItemStatus:
     core: bool
     suggestion: Suggestion | None
     locked_by: list[Item]
+    needed_for: list[Item] = field(default_factory=list)  # open applications that need this item first
     due: dt.date | None = None
     overdue: bool = False
     due_soon: bool = False
@@ -310,8 +334,23 @@ class ItemStatus:
 
     @property
     def todo(self) -> bool:
-        """Still to be done (shown in the guide)."""
-        return self.state in ("open", "not_done") or self.overdue
+        """Still to be done (shown in the guide); includes applications waiting for an answer."""
+        return self.state in ("open", "not_done", "waiting") or self.overdue
+
+    @property
+    def group(self) -> str:
+        """Which part of the To do list: start | waiting | work | tick."""
+        if self.state == "waiting":
+            return "waiting"
+        if self.item.turnaround:
+            return "start"
+        return "work" if self.item.effort == "work" else "tick"
+
+    @property
+    def waiting_days(self) -> int | None:
+        if self.state == "waiting" and self.data and self.data.sent:
+            return (dt.date.today() - self.data.sent).days
+        return None
 
 
 @dataclass
@@ -354,7 +393,12 @@ class ProjectStatus:
         """Main-list items still to do in the current stage, plus anything overdue or due soon."""
         phase = {"approvals": "before", "running": "running", "closing": "closing"}.get(self.stage)
         out = [s for s in self.items if s.applies and s.core and s.item.phase == phase and s.todo]
-        return out + [s for s in self.attention if s not in out]
+        return sort_todo(out + [s for s in self.attention if s not in out])
+
+    def todo_groups(self) -> list[tuple[str, list[ItemStatus]]]:
+        """The To do list in groups: start first, waiting, work, tick (empty groups left out)."""
+        items = self.todo_now
+        return [(g, [s for s in items if s.group == g]) for g in GROUPS if any(s.group == g for s in items)]
 
     def refs(self) -> list[tuple[str, str]]:
         """Reference numbers of approvals (REK, IPS-REC, Sikt, …) for dataset pages."""
@@ -365,6 +409,16 @@ class ProjectStatus:
             if ref and s.id in names:
                 out.append((names[s.id], ref))
         return out
+
+
+def sort_todo(items: list[ItemStatus]) -> list[ItemStatus]:
+    """Overdue first; then applications to start (longest wait first, ready ones before blocked ones),
+    waiting ones, work needed for applications, other work, and things to tick off."""
+    return sorted(items, key=todo_key)
+
+
+def todo_key(s: ItemStatus):
+    return (not s.overdue, list(GROUPS).index(s.group), bool(s.locked_by), -s.item.wait_days, not s.needed_for)
 
 
 def evaluate(cl: Checklist, project, today: dt.date | None = None) -> ProjectStatus:
@@ -390,13 +444,15 @@ def evaluate(cl: Checklist, project, today: dt.date | None = None) -> ProjectSta
             dep = states.get(r)
             if dep and dep.applies and dep.state not in SETTLED and r in by_id:
                 st.locked_by.append(by_id[r])
+                if st.applies and st.core and st.state in ("open", "not_done"):
+                    dep.needed_for.append(st.item)
         if not st.applies or not st.item.due:
             continue
         due = None
         if st.state == "done" and st.item.repeat and st.data and st.data.date:
             n, unit = _offset(st.item.repeat)
             due = add(st.data.date, n, unit)
-        elif st.state in ("open", "not_done"):
+        elif st.state in ("open", "not_done", "waiting"):
             due = due_date(st.item.due, project)
         if due:
             st.due = due
@@ -411,25 +467,44 @@ def _stage(items: list[ItemStatus], project, route: str | None, today: dt.date) 
     if route is None:
         return "setup"
     live = [s for s in items if s.applies and s.core]
-    if any(s.item.phase == "before" and s.state in ("open", "not_done") for s in live):
+    if any(s.item.phase == "before" and s.state in ("open", "not_done", "waiting") for s in live):
         return "approvals"
     end = to_date(project.period.end, end=True)
     if end is None or end >= today:
         return "running"
-    if any(s.item.phase == "closing" and s.state in ("open", "not_done") for s in live):
+    if any(s.item.phase == "closing" and s.state in ("open", "not_done", "waiting") for s in live):
         return "closing"
     return "closed"
 
 
 def _next(items: list[ItemStatus], stage: str) -> ItemStatus | None:
+    """The one thing to do next: something overdue; else the application that takes longest and is
+    ready to send; else the first missing piece it needs; else the next work or tick-off item."""
     phase = {"approvals": "before", "running": "running", "closing": "closing"}.get(stage)
     if not phase:
         return None
     overdue = [s for s in items if s.applies and s.overdue]
     if overdue:
         return min(overdue, key=lambda s: s.due)
-    cands = [s for s in items if s.applies and s.core and s.item.phase == phase and s.todo]
-    return next((s for s in cands if not s.locked_by), cands[0] if cands else None)
+    cands = sort_todo([s for s in items if s.applies and s.core and s.item.phase == phase
+                       and s.state in ("open", "not_done")])
+    if not cands:
+        return None
+    ready_start = [s for s in cands if s.group == "start" and not s.locked_by]
+    if ready_start:
+        return ready_start[0]
+    # Applications are blocked: the next step is the missing piece that unblocks the most of them.
+    by_id = {s.id: s for s in items}
+    order = {s.id: i for i, s in enumerate(items)}
+    counts: dict[str, int] = {}
+    for s in cands:
+        if s.group == "start":
+            for x in s.locked_by:
+                counts[x.id] = counts.get(x.id, 0) + 1
+    pieces = [by_id[x] for x in counts if x in by_id and not by_id[x].locked_by and by_id[x].state in ("open", "not_done")]
+    if pieces:
+        return min(pieces, key=lambda s: (-counts[s.id], order[s.id]))
+    return cands[0]
 
 
 # --- help texts and emails ---------------------------------------------------

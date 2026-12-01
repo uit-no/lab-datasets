@@ -14,6 +14,11 @@
 #
 # `document: <name>` marks items whose link is a document (listed on the Documents tab).
 #
+# `effort` sorts the To do list: `turnaround` (waits for others: start first; can be marked
+# "sent, waiting for answer"), `work` (takes some work), or nothing (just tick off).
+# `wait: {days, text}` is the usual waiting time of a turnaround item (days sort, text is shown).
+# `requires` lists items that usually come first, e.g. documents to attach to an application.
+#
 # Help texts are plain text: a blank line starts a paragraph, URLs and email addresses become
 # links, and a line "[figure: name.jpg]" shows static/help/name.jpg.
 
@@ -151,40 +156,38 @@ links:
 emails:
   institute_leader:
     en:
-      subject: "Approval of research project: {title}"
+      subject: "Pre-approval of research project: {title}"
       body: |
         Dear {institute_leader},
 
-        I would like to ask for your approval to start the research project "{title}".
+        I would like to ask for your pre-approval of the research project "{title}", before we apply
+        for the ethics and data protection approvals ({route}).
 
         Project leader: {leader}
+        Project members: {members}
         Planned period: {period}
-        Route: {route}
 
         {summary}
 
-        The project checklist with the current status is attached.
-        Protocol: {link:protocol}
-        Data management plan: {link:dmp}
+        The protocol is attached (in Teams: {link:protocol}).
 
         Best regards,
         {me}
     "no":
-      subject: "Godkjenning av forskningsprosjekt: {title}"
+      subject: "Forhåndsgodkjenning av forskningsprosjekt: {title}"
       body: |
         Hei {institute_leader},
 
-        Jeg ber om godkjenning for å starte forskningsprosjektet «{title}».
+        Jeg ber om forhåndsgodkjenning av forskningsprosjektet «{title}», før vi søker om etiske
+        og personvernmessige godkjenninger ({route}).
 
         Prosjektleder: {leader}
+        Prosjektmedlemmer: {members}
         Planlagt periode: {period}
-        Rute: {route}
 
         {summary}
 
-        Sjekklisten for prosjektet med nåværende status ligger ved.
-        Protokoll: {link:protocol}
-        Datahåndteringsplan: {link:dmp}
+        Protokollen ligger ved (i Teams: {link:protocol}).
 
         Med vennlig hilsen
         {me}
@@ -232,6 +235,9 @@ items:
     added: 2026-12
 
   - id: inst_leader_pre
+    requires: [protocol]
+    effort: turnaround
+    wait: {days: 3, text: "usually a few days"}
     document: Approval from the head of department
     phase: before
     faculty: true
@@ -243,12 +249,15 @@ items:
     email: institute_leader
     help: |
       Every research project needs the head of department's approval before it starts (UiT's
-      routines for research projects, point 6.1.1). Send a short email with the project summary
-      and the checklist export; use the draft below. Save the answer in Teams and link it here.
+      routines for research projects, point 6.1.1). This pre-approval comes first, before the
+      applications to IPS-REC/REK and Sikt: the head of department checks that the project is
+      feasible with the planned resources. A short email with the summary and the protocol is
+      enough; use the draft below. Save the answer in Teams and link it here.
     links: [uit_quality_system]
     added: 2026-12
 
   - id: funding_budget
+    effort: work
     document: Funding application and budget
     phase: before
     faculty: true
@@ -265,6 +274,7 @@ items:
     added: 2026-12
 
   - id: protocol
+    effort: work
     document: Protocol / project description
     phase: before
     faculty: true
@@ -280,6 +290,7 @@ items:
     added: 2026-12
 
   - id: dmp
+    effort: work
     document: Data management plan
     phase: before
     faculty: true
@@ -309,6 +320,7 @@ items:
     added: 2026-12
 
   - id: risk_assessment
+    effort: work
     phase: before
     faculty: true
     label:
@@ -326,6 +338,7 @@ items:
     added: 2026-12
 
   - id: consent_info
+    effort: work
     document: Information letter and consent form
     phase: before
     faculty: true
@@ -357,6 +370,8 @@ items:
     added: 2026-12
 
   - id: rek_assessment
+    effort: turnaround
+    wait: {days: 35, text: "REK answers after its next meeting: fixed deadlines, about 4 weeks after each meeting"}
     document: REK's answer (fremleggingsvurdering)
     phase: before
     label:
@@ -376,6 +391,9 @@ items:
     added: 2026-12
 
   - id: rek_apply
+    requires: [inst_leader_pre, protocol, consent_info, dmp]
+    effort: turnaround
+    wait: {days: 56, text: "REK meets on fixed dates and answers about 4 weeks after each meeting: start first"}
     document: REK application and decision
     phase: before
     faculty: true
@@ -389,13 +407,19 @@ items:
     fields: [date, reference, link]
     due: null
     help: |
-      Apply in the REK portal. REK assesses research ethics, consent and information letter. The
-      decision usually comes within a few weeks to months; save it in Teams and add the reference
-      (e.g. REK 812345).
+      Apply in the REK portal. REK assesses research ethics, consent and information letter.
+
+      REK meets on fixed dates during the year with application deadlines before each meeting,
+      and answers about 4 weeks after the meeting. Check the next deadline in the REK portal and
+      plan backwards: this is the step that takes longest, so start it first.
+
+      Save the decision in Teams and add the reference (e.g. REK 812345).
     links: [rek_portal]
     added: 2026-12
 
   - id: ips_rec
+    effort: turnaround
+    wait: {days: 14, text: "usually about 2 weeks"}
     document: IPS-REC application and decision
     phase: before
     label:
@@ -403,7 +427,7 @@ items:
       "no": Godkjenning fra IPS-REC
     when: {route: [psych, psych_anon]}
     core: true
-    requires: [rek_assessment]
+    requires: [rek_assessment, inst_leader_pre, protocol, consent_info, dmp]
     fields: [date, reference, link]
     help: |
       Fill in the IPS-REC template (English or Norwegian) and attach the information letter and
@@ -419,6 +443,9 @@ items:
     added: 2026-12
 
   - id: sikt
+    requires: [inst_leader_pre, consent_info, dmp]
+    effort: turnaround
+    wait: {days: 21, text: "usually 2–4 weeks, sometimes approved the same day"}
     document: Sikt notification and assessment
     phase: before
     faculty: true
@@ -454,6 +481,8 @@ items:
     added: 2026-12
 
   - id: legality_check
+    effort: turnaround
+    wait: {days: 14, text: "a few weeks"}
     document: Legality statement (FUF)
     phase: before
     label:
@@ -471,6 +500,8 @@ items:
     added: 2026-12
 
   - id: dpu
+    effort: turnaround
+    wait: {days: 28, text: "depends on the committee's meetings"}
     document: Data access decision (DPU)
     phase: before
     label:
@@ -502,6 +533,8 @@ items:
     added: 2026-12
 
   - id: inst_leader_final
+    effort: turnaround
+    wait: {days: 3, text: "usually a few days"}
     document: Final approval from the head of department
     phase: before
     label:
@@ -517,6 +550,8 @@ items:
     added: 2026-12
 
   - id: other_bodies
+    effort: turnaround
+    wait: {days: 28, text: "several weeks"}
     document: Other approvals
     phase: before
     faculty: true
@@ -530,6 +565,8 @@ items:
     added: 2026-12
 
   - id: sami_consent
+    effort: turnaround
+    wait: {days: 42, text: "several weeks"}
     document: Sámi collective consent
     phase: before
     faculty: true
@@ -571,6 +608,8 @@ items:
     added: 2026-12
 
   - id: contracts_signed
+    effort: turnaround
+    wait: {days: 21, text: "a few weeks (signatures at UiT and the partner)"}
     document: Contracts and agreements
     phase: before
     faculty: true
@@ -750,6 +789,7 @@ items:
 
   # ---------------- closing ----------------
   - id: rek_final_report
+    effort: work
     document: Final report to REK
     phase: closing
     faculty: true
@@ -796,6 +836,7 @@ items:
     added: 2026-12
 
   - id: storage_and_deletion_plan
+    effort: work
     phase: closing
     faculty: true
     label:
@@ -873,6 +914,7 @@ items:
     added: 2026-12
 
   - id: data_archived
+    effort: work
     phase: closing
     faculty: true
     label:
