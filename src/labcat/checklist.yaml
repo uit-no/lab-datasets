@@ -12,6 +12,8 @@
 # all keys must match. Keys: the start question ids, and `route` (psych, psych_anon, health,
 # register). For `special`, a condition matches if any of the listed values is picked.
 #
+# `document: <name>` marks items whose link is a document (listed on the Documents tab).
+#
 # Help texts are plain text: a blank line starts a paragraph, URLs and email addresses become
 # links, and a line "[figure: name.jpg]" shows static/help/name.jpg.
 
@@ -230,6 +232,7 @@ items:
     added: 2026-12
 
   - id: inst_leader_pre
+    document: Approval from the head of department
     phase: before
     faculty: true
     label:
@@ -246,6 +249,7 @@ items:
     added: 2026-12
 
   - id: funding_budget
+    document: Funding application and budget
     phase: before
     faculty: true
     label:
@@ -261,6 +265,7 @@ items:
     added: 2026-12
 
   - id: protocol
+    document: Protocol / project description
     phase: before
     faculty: true
     label:
@@ -275,6 +280,7 @@ items:
     added: 2026-12
 
   - id: dmp
+    document: Data management plan
     phase: before
     faculty: true
     label:
@@ -320,6 +326,7 @@ items:
     added: 2026-12
 
   - id: consent_info
+    document: Information letter and consent form
     phase: before
     faculty: true
     label:
@@ -350,6 +357,7 @@ items:
     added: 2026-12
 
   - id: rek_assessment
+    document: REK's answer (fremleggingsvurdering)
     phase: before
     label:
       en: Asked REK whether the project needs REK approval (fremleggingsvurdering)
@@ -368,6 +376,7 @@ items:
     added: 2026-12
 
   - id: rek_apply
+    document: REK application and decision
     phase: before
     faculty: true
     label:
@@ -387,6 +396,7 @@ items:
     added: 2026-12
 
   - id: ips_rec
+    document: IPS-REC application and decision
     phase: before
     label:
       en: IPS-REC approval
@@ -409,6 +419,7 @@ items:
     added: 2026-12
 
   - id: sikt
+    document: Sikt notification and assessment
     phase: before
     faculty: true
     label:
@@ -426,6 +437,7 @@ items:
     added: 2026-12
 
   - id: dpia
+    document: DPIA
     phase: before
     faculty: true
     label:
@@ -442,6 +454,7 @@ items:
     added: 2026-12
 
   - id: legality_check
+    document: Legality statement (FUF)
     phase: before
     label:
       en: Legality check by the faculty (FUF)
@@ -458,6 +471,7 @@ items:
     added: 2026-12
 
   - id: dpu
+    document: Data access decision (DPU)
     phase: before
     label:
       en: Approval of data access (DPU or similar committee)
@@ -473,6 +487,7 @@ items:
     added: 2026-12
 
   - id: protocol_rek_archive
+    document: Protocol sent to REK (receipt)
     phase: before
     label:
       en: Protocol sent to REK for archiving
@@ -487,6 +502,7 @@ items:
     added: 2026-12
 
   - id: inst_leader_final
+    document: Final approval from the head of department
     phase: before
     label:
       en: Final approval from the head of department
@@ -501,6 +517,7 @@ items:
     added: 2026-12
 
   - id: other_bodies
+    document: Other approvals
     phase: before
     faculty: true
     label:
@@ -513,6 +530,7 @@ items:
     added: 2026-12
 
   - id: sami_consent
+    document: Sámi collective consent
     phase: before
     faculty: true
     label:
@@ -553,6 +571,7 @@ items:
     added: 2026-12
 
   - id: contracts_signed
+    document: Contracts and agreements
     phase: before
     faculty: true
     label:
@@ -731,6 +750,7 @@ items:
 
   # ---------------- closing ----------------
   - id: rek_final_report
+    document: Final report to REK
     phase: closing
     faculty: true
     label:

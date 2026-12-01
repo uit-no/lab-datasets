@@ -285,21 +285,16 @@
 {% elif view == "documents" %}
   <section class="card">
     <h2 class="card-title">{{ icon("file-text") }} Documents <span class="small muted">{{ n_linked }} of {{ docs|length }} linked</span></h2>
-    <p class="small muted">The documents live in Teams; here they are linked to the checklist. Click <em>Fill in</em> to paste the link to a document in its checklist item.</p>
+    <p class="small muted">The documents live in the project's Teams; here they are linked from the checklist. Click <em>Fill in</em> to paste the link to a document in its checklist item.</p>
     <table class="doc-table">
       <thead><tr><th>Document</th><th>Status</th><th>Date / reference</th><th></th></tr></thead>
       <tbody>
-        <tr class="{{ 'is-linked' if pr.teams else 'is-missing' }}">
-          <td><span class="doc-mark">{% if pr.teams %}{{ icon("check") }}{% endif %}</span> <strong>Project Teams</strong></td>
-          <td>{% if pr.teams %}<a href="{{ pr.teams }}" target="_blank" rel="noopener">{{ icon("external-link") }} open</a>{% else %}<span class="muted">not set up</span>{% endif %}</td>
-          <td></td>
-          <td class="doc-act"><a class="btn btn-sm btn-ghost" href="{{ url }}?view=todo#item-teams">{{ "Change" if pr.teams else "Set up" }}</a></td>
-        </tr>
         {% for s in docs %}
         {% set linked = s.data and s.data.link %}
         <tr class="{{ 'is-linked' if linked else 'is-missing' }}">
-          <td><span class="doc-mark">{% if linked %}{{ icon("check") }}{% endif %}</span> {{ s.item.title }}
-            {% if s.id == "dmp" %}<div class="small"><a href="{{ url }}/dmp">plan in the app ({{ dp.answered }}/{{ dp.total }})</a></div>{% endif %}</td>
+          <td><div class="doc-name"><span class="doc-mark">{% if linked %}{{ icon("check") }}{% endif %}</span>
+            <div><span class="doc-title">{{ s.item.document }}</span>
+            {% if s.id == "dmp" %}<div class="small"><a href="{{ url }}/dmp">plan in the app ({{ dp.answered }}/{{ dp.total }})</a></div>{% endif %}</div></div></td>
           <td>{% if linked %}<a href="{{ s.data.link }}" target="_blank" rel="noopener">{{ icon("external-link") }} open document</a>
             {% else %}<span class="muted">not linked</span>{% endif %}
             <div class="small muted">{{ checklist.STATES[s.state] }}</div></td>

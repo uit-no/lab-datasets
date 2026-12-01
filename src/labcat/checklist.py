@@ -81,6 +81,7 @@ class Item:
     help: str | None = None
     links: list[str] = field(default_factory=list)
     email: str | None = None
+    document: str | None = None  # name of the document this item links to (Documents tab)
     retired: str | None = None
 
     @property
@@ -167,6 +168,8 @@ def problems(cl: Checklist) -> list[str]:
         for link in i.links:
             if link not in cl.links:
                 out.append(f"{i.id}: unknown link '{link}'")
+        if i.document and "link" not in i.fields:
+            out.append(f"{i.id}: a document item needs the 'link' field")
         if i.email and i.email not in cl.emails:
             out.append(f"{i.id}: unknown email '{i.email}'")
         for s in i.suggest:
@@ -341,9 +344,9 @@ class ProjectStatus:
         return round(100 * sum(s.assessed for s in live) / len(live)) if live else 0
 
     def documents(self) -> list[ItemStatus]:
-        """Documents the project needs: applicable items that take a link (main list, or already linked),
-        except Teams itself and items marked not relevant."""
-        return [s for s in self.items if s.applies and "link" in s.item.fields and s.item.link_target != "teams"
+        """Documents the project needs: applicable document items in the main list (or already linked),
+        except those marked not relevant."""
+        return [s for s in self.items if s.applies and s.item.document
                 and s.state != "not_relevant" and (s.core or (s.data and s.data.link))]
 
     @property

@@ -118,3 +118,9 @@ def test_email_draft():
     d = checklist.render_email(cl, "institute_leader", "no", {"title": "Test", "to": "leder@uit.no"}, pr)
     assert "«Test»" in d["body"] and "https://teams.example/protocol" in d["body"] and "(ikke lenket ennå)" in d["body"]
     assert d["mailto"].startswith("mailto:leder@uit.no?subject=")
+
+
+def test_documents_are_only_document_items():
+    pr = project(answers=PSYCH | {"personal_data": "no"}, items={"inst_leader_pre": {"state": "not_relevant"}})
+    docs = [s.id for s in checklist.evaluate(checklist.load(), pr).documents()]
+    assert docs == ["protocol", "dmp", "consent_info", "ips_rec"]

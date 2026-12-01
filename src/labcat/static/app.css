@@ -1035,9 +1035,9 @@ a.avatar:hover { text-decoration: none; filter: brightness(0.97); }
 .doc-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 .doc-table th { text-align: left; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-3); padding: 6px 8px; border-bottom: 1px solid var(--border); }
 .doc-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
-.doc-table td:first-child { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+.doc-name { display: flex; gap: 8px; align-items: flex-start; }
 .doc-table .doc-act { text-align: right; white-space: nowrap; }
-.doc-table tr.is-missing td:first-child { font-weight: 550; }
+.doc-table tr.is-missing .doc-title { font-weight: 550; }
 @media (max-width: 640px) {
   .doc-table thead { display: none; }
   .doc-table tr { display: grid; grid-template-columns: 1fr auto; padding: 8px 0; border-bottom: 1px solid var(--border); }
