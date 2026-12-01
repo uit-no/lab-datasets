@@ -83,14 +83,17 @@
     {% set author = cat.author_of(c) %}
     <div>{% if show_author %}<strong>{% if author %}{{ person_link(author.id) }}{% else %}{{ c.author_name }}{% endif %}</strong> {% endif %}
       {% set subj = c.subject %}
-      {% if ids and ids[0] in cat.datasets %}
+      {% if ids and ids[0] in cat.projects %}
+        {% set verb = "added" if subj.startswith("Add ") else "updated" %}{{ verb if show_author else verb|capitalize }} project <a href="/p/{{ ids[0] }}">{{ cat.projects[ids[0]].title }}</a>
+        {% if ":" in subj and not subj.startswith("Add ") %}<span class="muted">· {{ subj.split(":", 1)[1] }}</span>{% endif %}
+      {% elif ids and ids[0] in cat.datasets %}
         {{ subj.split(" ")[0]|lower if show_author else subj.split(" ")[0] }} <a href="/d/{{ ids[0] }}">{{ cat.datasets[ids[0]].title }}</a>
         {% if ":" in subj and not subj.startswith("Add ") %}<span class="muted">· {{ subj.split(":", 1)[1] }}</span>{% endif %}
       {% else %}
         <span>{{ subj }}</span>
       {% endif %}
     </div>
-    <div class="small muted">{{ c.date|ago }}{% if ids %} · <a href="/d/{{ ids[0] }}/history">history</a>{% endif %}</div>
+    <div class="small muted">{{ c.date|ago }}{% if ids %} · <a href="/{{ 'p' if ids[0] in cat.projects else 'd' }}/{{ ids[0] }}/history">history</a>{% endif %}</div>
   </div>
 </div>
 {%- endmacro %}

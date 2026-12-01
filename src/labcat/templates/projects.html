@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, person_link with context %}
+{% from "_project_macros.html" import stage_badge, due_chip with context %}
+{% block title %}Projects{% endblock %}
+{% block content %}
+<div class="form-head projects-head">
+  <div>
+    <h1>Projects</h1>
+    <p class="lead">Studies with their approvals: IPS-REC or REK, Sikt, the head of department, and what comes after. The guide on each project says what to do next.</p>
+  </div>
+  <a class="btn btn-primary" href="/projects/new">{{ icon("plus") }} New project</a>
+</div>
+
+{% if rows %}
+<div class="project-list">
+  {% for pr, st in rows %}
+  <a class="card project-card {% if st.attention|selectattr('overdue')|list %}has-overdue{% endif %}" href="/p/{{ pr.id }}">
+    <div class="pc-top">
+      {{ stage_badge(st.stage) }}
+      <span class="mono small muted">{{ pr.id }}</span>
+      {% if pr.retired %}<span class="pill">retired</span>{% endif %}
+    </div>
+    <h3>{{ pr.title }}</h3>
+    <p class="small muted">{{ cat.person_name(pr.leader) }}{% if st.route %} · {{ checklist.load().routes[st.route].en }}{% endif %}</p>
+    <div class="pc-next">
+      {% if st.stage == "setup" %}
+      <span>{{ icon("arrow-right") }} Answer the start questions</span>
+      {% elif st.next %}
+      <span>{{ icon("arrow-right") }} Next: {{ st.next.item.title }}</span> {{ due_chip(st.next) }}
+      {% else %}
+      <span class="muted">{{ icon("circle-check") }} Nothing to do right now</span>
+      {% endif %}
+    </div>
+    <div class="pc-foot">
+      <span class="meter"><span style="width: {{ st.progress }}%"></span></span>
+      <span class="small muted">{{ st.progress }}% assessed</span>
+      <span class="spacer"></span>
+      {% if pr.teams %}<span class="small muted" title="Teams linked">{{ icon("users") }} Teams</span>{% endif %}
+      {% set n = cat.datasets_of(pr.id)|length %}
+      {% if n %}<span class="small muted">{{ icon("database") }} {{ n }}</span>{% endif %}
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% if n_retired %}
+<p class="small muted">{% if show == "all" %}<a href="/projects">Hide retired projects</a>{% else %}<a href="/projects?show=all">Show {{ n_retired }} retired project{{ "s" if n_retired > 1 }}</a>{% endif %}</p>
+{% endif %}
+{% else %}
+<section class="card empty-todos">
+  {{ icon("flask-conical") }}
+  <p><strong>No projects yet.</strong><br>
+  <span class="muted">Start one when you plan a new study: the app guides you through the approvals, and keeps the links to the documents in one place.</span></p>
+  <a class="btn btn-primary" href="/projects/new">{{ icon("plus") }} New project</a>
+</section>
+{% endif %}
+{% endblock %}

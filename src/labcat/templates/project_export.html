@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}{{ "Sjekkliste" if lang == "no" else "Checklist" }} – {{ pr.title }}{% endblock %}
+{% block body_class %}page-export{% endblock %}
+{% set T = {
+  "no": {"title": "SJEKKLISTE FOR HELSEFORSKNINGSPROSJEKTER VED UIT NORGES ARKTISKE UNIVERSITET",
+         "project": "Prosjekttittel", "leader": "Prosjektleder", "route": "Type prosjekt", "period": "Periode",
+         "refs": "Referanser", "members": "Prosjektmedlemmer", "datasets": "Datasett", "exported": "Eksportert",
+         "intro": "Følgende skal vurderes/utføres",
+         "intro_phase": {"before": "før prosjektstart", "running": "under gjennomføringen", "closing": "ved prosjektavslutning"},
+         "details": "Dato, referanse, lenke, merknad", "appendix": "Tillegg: prosjektets egne punkter",
+         "appendix_intro": "Punkter fra instituttets og laboratoriets rutiner som ikke står i fakultetets sjekkliste.",
+         "item": "Punkt", "state": "Status", "teams": "Prosjektets Teams",
+         "not_assessed_note": "«Ikke vurdert» betyr at prosjektleder ennå ikke har tatt stilling til punktet.",
+         "source": "Fakultetets sjekkliste, eksportert fra lab-katalogen", "print": "Skriv ut / lagre som PDF"},
+  "en": {"title": "CHECKLIST FOR HEALTH RESEARCH PROJECTS AT UIT THE ARCTIC UNIVERSITY OF NORWAY",
+         "project": "Project title", "leader": "Project leader", "route": "Type of project", "period": "Period",
+         "refs": "References", "members": "Project members", "datasets": "Datasets", "exported": "Exported",
+         "intro": "To be assessed/done",
+         "intro_phase": {"before": "before the project starts", "running": "while the project runs", "closing": "when the project ends"},
+         "details": "Date, reference, link, note", "appendix": "Appendix: the project's own items",
+         "appendix_intro": "Items from the department's and the lab's routines that are not in the faculty checklist.",
+         "item": "Item", "state": "Status", "teams": "Project Teams",
+         "not_assessed_note": "“Not assessed” means the project leader has not yet decided on this item.",
+         "source": "Faculty checklist, exported from the lab catalog", "print": "Print / save as PDF"},
+}[lang] %}
+{% set L = checklist.STATE_LABELS[lang] %}
+
+{% macro details(s) -%}
+{% set d = s.data %}
+{% if d %}
+  {% if d.date %}<span>{{ d.date }}</span>{% endif %}
+  {% if d.reference %}<span>{{ d.reference }}</span>{% endif %}
+  {% if d.link %}<a href="{{ d.link }}">{{ d.link|truncate(70, true) }}</a>{% endif %}
+  {% if d.note %}<span class="muted">{{ d.note }}</span>{% endif %}
+{% endif %}
+{% if s.item.link_target == "teams" and pr.teams %}<a href="{{ pr.teams }}">{{ pr.teams|truncate(70, true) }}</a>{% endif %}
+{%- endmacro %}
+
+{% macro marks(s) -%}
+{% for key in ["done", "not_done", "not_relevant"] %}
+<td class="x-mark {% if s.state == key %}is-on{% endif %}">{{ "☒" if s.state == key else "☐" }}</td>
+{% endfor %}
+{%- endmacro %}
+
+{% block content %}
+<div class="export-tools no-print">
+  <a href="/p/{{ pr.id }}">{{ icon("arrow-left") }} Back to the project</a>
+  <span class="spacer"></span>
+  <a class="btn btn-sm {% if lang == 'no' %}btn-primary{% endif %}" href="?lang=no">Norsk</a>
+  <a class="btn btn-sm {% if lang == 'en' %}btn-primary{% endif %}" href="?lang=en">English</a>
+  <button type="button" class="btn btn-sm" onclick="window.print()">{{ icon("download") }} {{ T.print }}</button>
+</div>
+
+<article class="export">
+  <table class="x-table x-cover">
+    <tr><th colspan="2" class="x-head">{{ T.title }}</th></tr>
+    <tr><th>{{ T.project }}</th><td><strong>{{ pr.title }}</strong> <span class="mono muted">({{ pr.id }})</span></td></tr>
+    <tr><th>{{ T.leader }}</th><td>{{ cat.person_name(pr.leader) }}</td></tr>
+    {% if st.route %}<tr><th>{{ T.route }}</th><td>{{ cl.routes[st.route][lang] }}</td></tr>{% endif %}
+    {% if pr.period.start or pr.period.end %}<tr><th>{{ T.period }}</th><td>{{ pr.period.start or "?" }} – {{ pr.period.end or "?" }}</td></tr>{% endif %}
+    {% if st.refs() %}<tr><th>{{ T.refs }}</th><td>{% for n, r in st.refs() %}{{ n }}: {{ r }}{% if not loop.last %}; {% endif %}{% endfor %}</td></tr>{% endif %}
+    {% if pr.members %}<tr><th>{{ T.members }}</th><td>{% for m in pr.members %}{{ cat.person_name(m) }}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>{% endif %}
+    {% if pr.teams %}<tr><th>{{ T.teams }}</th><td><a href="{{ pr.teams }}">{{ pr.teams|truncate(80, true) }}</a></td></tr>{% endif %}
+    {% if datasets %}<tr><th>{{ T.datasets }}</th><td>{{ datasets|map(attribute="title")|join("; ") }}</td></tr>{% endif %}
+    <tr><th>{{ T.exported }}</th><td>{{ exported }}</td></tr>
+  </table>
+
+  {% for ph in ["before", "running", "closing"] %}
+  {% set rows = st.phase(ph)|selectattr("item.faculty")|list %}
+  {% if rows %}
+  <table class="x-table">
+    <thead>
+      <tr><th colspan="5" class="x-head">{{ checklist.PHASE_TITLES[lang][ph] }}</th></tr>
+      <tr class="x-cols"><th>{{ T.intro }} {{ T.intro_phase[ph] }}</th><th>{{ L.done }}</th><th>{{ L.not_done }}</th><th>{{ L.not_relevant }}</th><th>{{ T.details }}</th></tr>
+    </thead>
+    <tbody>
+      {% for s in rows %}
+      <tr class="{% if s.state == 'open' %}x-open{% endif %}">
+        <td>{{ s.item.label[lang] }}{% if s.state == "open" %} <em class="x-na">({{ L.open|lower }})</em>{% endif %}</td>
+        {{ marks(s) }}
+        <td class="x-details">{{ details(s) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% endfor %}
+
+  {% set extra = st.items|rejectattr("item.faculty")|selectattr("applies")|list %}
+  {% if extra %}
+  <table class="x-table">
+    <thead>
+      <tr><th colspan="3" class="x-head">{{ T.appendix }}</th></tr>
+      <tr class="x-cols"><th>{{ T.item }}</th><th>{{ T.state }}</th><th>{{ T.details }}</th></tr>
+    </thead>
+    <tbody>
+      {% for s in extra %}
+      <tr><td>{{ s.item.label[lang] }}</td><td>{{ L[s.state] }}</td><td class="x-details">{{ details(s) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="small muted">{{ T.appendix_intro }}</p>
+  {% endif %}
+  <p class="small muted">{{ T.not_assessed_note }} {{ T.source }} ({{ cat.site.name }}).</p>
+</article>
+{% endblock %}

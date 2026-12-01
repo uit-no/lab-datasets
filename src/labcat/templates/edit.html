@@ -210,6 +210,16 @@
       </div>
       <button type="button" class="link-btn small" data-clear-radio="legal.sharing">Not decided yet</button>
       {% endcall %}
+      {% if cat.projects %}
+      {% call field("project", "Project", errors, hint="The research project with the approvals (REK, IPS-REC, Sikt) this dataset belongs to.") %}
+      <select id="f-project" name="project">
+        <option value="">– none –</option>
+        {% for p in cat.projects.values()|sort(attribute="id", reverse=True) %}
+        <option value="{{ p.id }}" {% if v.get('project') == p.id %}selected{% endif %}>{{ p.title }} ({{ p.id }})</option>
+        {% endfor %}
+      </select>
+      {% endcall %}
+      {% endif %}
       <div class="field-row">
         {% call field("legal.ethics_ref", "Ethics approval (REK) reference", errors, cls="grow") %}
         <input id="f-legal-ethics_ref" name="legal.ethics_ref" type="text" value="{{ get(v, 'legal.ethics_ref', '') }}" placeholder="e.g. REK 2018/1234">

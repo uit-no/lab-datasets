@@ -1,0 +1,150 @@
+{% from "_macros.html" import icon, person_link with context %}
+
+{% macro stage_badge(stage) -%}
+<span class="badge stage-{{ stage }}"><span class="dot"></span>{{ checklist.STAGES[stage] }}</span>
+{%- endmacro %}
+
+{# The "?" that unfolds help text and links in place. #}
+{% macro help_toggle(text, links, cl, open=False) -%}
+{% if text or links %}
+<details class="ck-help" {% if open %}open{% endif %}>
+  <summary title="Help" aria-label="Help">{{ icon("circle-help") }}<span class="ck-help-label">Help</span></summary>
+  <div class="help-body">
+    {{ text|help }}
+    {% if links %}
+    <ul class="help-links">
+      {% for l in links if cl.links.get(l) %}
+      <li>{{ icon("external-link") }} <a href="{{ cl.links[l].url }}" target="_blank" rel="noopener">{{ cl.links[l].title }}</a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</details>
+{% endif %}
+{%- endmacro %}
+
+{% macro due_chip(s) -%}
+{% if s.overdue %}<span class="pill pill-danger">{{ icon("clock") }} overdue since {{ s.due|day }}</span>
+{% elif s.due_soon %}<span class="pill pill-warn">{{ icon("clock") }} due {{ s.due|day }}</span>
+{% elif s.due %}<span class="pill">{{ icon("calendar") }} due {{ s.due|day }}</span>{% endif %}
+{%- endmacro %}
+
+{# Email draft with language tabs, copy buttons and a mailto: link. #}
+{% macro email_draft(item_id, drafts) -%}
+<details class="ck-email">
+  <summary>{{ icon("at-sign") }} Email draft</summary>
+  <div class="email-tabs">
+    {% for lang, label in [("no", "Norsk"), ("en", "English")] %}
+    <input type="radio" name="_lang-{{ item_id }}" id="mail-{{ item_id }}-{{ lang }}" class="email-tab-input" {% if loop.first %}checked{% endif %} form="none">
+    <label for="mail-{{ item_id }}-{{ lang }}" class="email-tab">{{ label }}</label>
+    {% endfor %}
+    {% for lang in ["no", "en"] %}
+    {% set d = drafts[lang] %}
+    <div class="email-panel email-panel-{{ lang }}">
+      <div class="email-subject"><span class="muted small">Subject</span> <strong>{{ d.subject }}</strong></div>
+      <pre class="email-body">{{ d.body }}</pre>
+      <div class="email-actions">
+        <button type="button" class="btn btn-sm" data-copy="{{ d.body }}">{{ icon("copy") }} Copy text</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-copy="{{ d.subject }}">{{ icon("copy") }} Copy subject</button>
+        <a class="btn btn-sm btn-ghost" href="{{ d.mailto }}">{{ icon("external-link") }} Open in mail</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% if not cat.site.institute_leader_email %}<p class="small muted">Tip: set <span class="mono">institute_leader</span> and <span class="mono">institute_leader_email</span> in site.yaml to fill in the recipient.</p>{% endif %}
+</details>
+{%- endmacro %}
+
+{% macro member_emails(pr) -%}
+{% set people = [] %}{% for m in pr.members %}{% if cat.person(m) and people.append(cat.person(m)) %}{% endif %}{% endfor %}
+{% set mails = people|selectattr("email")|map(attribute="email")|list %}
+<div class="ck-extra">
+  <span class="small muted">Members:</span>
+  {% for p in people %}<span class="chip">{{ p.name }}</span>{% endfor %}
+  {% if mails %}<button type="button" class="btn btn-sm" data-copy="{{ mails|join('; ') }}">{{ icon("copy") }} Copy emails ({{ mails|length }})</button>{% endif %}
+  {% set nomail = people|rejectattr("email")|list %}
+  {% if nomail %}<span class="small muted">No email in the catalog for: {{ nomail|map(attribute="name")|join(", ") }}</span>{% endif %}
+</div>
+{%- endmacro %}
+
+{#
+  One checklist item as a form. `mode`: "card" (guide: fields visible) or "row" (checklist: fields folded).
+#}
+{% macro item_block(s, pr, cl, emails, view, mode="row", help_open=False) -%}
+{% set it = s.item %}
+{% set d = s.data %}
+<article class="ck-item ck-{{ mode }} state-{{ s.state }} {% if not s.applies %}is-inactive{% endif %} {% if s.overdue %}is-overdue{% endif %}" id="item-{{ it.id }}">
+  <form method="post" action="/p/{{ pr.id }}/items/{{ it.id }}" data-encode class="ck-form">
+    <input type="hidden" name="_view" value="{{ view }}">
+    <div class="ck-head">
+      <span class="ck-mark" title="{{ checklist.STATES[s.state] }}">{% if s.state == "done" %}{{ icon("check") }}{% elif s.state == "not_relevant" %}–{% elif s.state == "not_done" %}{{ icon("x") }}{% endif %}</span>
+      <div class="ck-title">
+        <span class="ck-label">{{ it.title }}</span>
+        {% if s.state != "open" %}<span class="ck-state-text">{{ checklist.STATES[s.state] }}{% if d and d.date %} · {{ d.date|day }}{% endif %}{% if d and d.reference %} · {{ d.reference }}{% endif %}</span>{% endif %}
+        {{ due_chip(s) }}
+        {% if it.faculty %}<span class="ck-tag" title="Item from the faculty checklist">faculty</span>{% endif %}
+        {% if not s.applies %}<span class="ck-tag">no longer applies</span>{% endif %}
+      </div>
+    </div>
+    {{ help_toggle(it.help, it.links, cl, open=help_open) }}
+
+    {% if s.locked_by and s.state == "open" %}
+    <p class="ck-wait">{{ icon("clock") }} Usually done after: {% for x in s.locked_by %}<a href="#item-{{ x.id }}">{{ x.title }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+    {% endif %}
+
+    {% if s.suggestion and s.state == "open" %}
+    <div class="ck-suggest">
+      <span>{{ icon("sparkles") }} Suggested: <strong>{{ checklist.STATES[s.suggestion.state] }}</strong> – {{ s.suggestion.reason }}</span>
+      <button class="btn btn-sm" name="_accept" value="1">{{ icon("check") }} Confirm</button>
+    </div>
+    {% endif %}
+
+    {% if "member_emails" in it.extras %}{{ member_emails(pr) }}{% endif %}
+    {% if it.email and emails.get(it.id) %}{{ email_draft(it.id, emails[it.id]) }}{% endif %}
+
+    {% set link_value = pr.teams if it.link_target == "teams" else (d.link if d else None) %}
+    {% set has_details = (d and (d.note or d.date or d.reference or d.link)) or link_value %}
+    {% if mode == "card" %}<div class="ck-fields">{% else %}<details class="ck-details" {% if has_details and false %}open{% endif %}><summary class="small">{{ icon("pencil") }} {{ "Details" if has_details else "Add date, link or note" }}{% if link_value %} · <a href="{{ link_value }}" target="_blank" rel="noopener" onclick="event.stopPropagation()">{{ icon("external-link") }} open link</a>{% endif %}{% if d and d.note %} · <span class="muted">{{ d.note|truncate(60) }}</span>{% endif %}</summary><div class="ck-fields">{% endif %}
+      {% if "date" in it.fields %}
+      <label class="ck-field ck-narrow"><span>Date</span><input type="date" name="date" value="{{ d.date if d and d.date else '' }}"></label>
+      {% endif %}
+      {% if "reference" in it.fields %}
+      <label class="ck-field ck-narrow"><span>Reference</span><input type="text" name="reference" value="{{ d.reference if d and d.reference else '' }}" placeholder="e.g. 812345"></label>
+      {% endif %}
+      {% if "link" in it.fields %}
+      <label class="ck-field ck-wide"><span>{{ "Link to the team" if it.link_target == "teams" else "Link to the document in Teams" }}</span>
+        <input type="url" name="link" value="{{ link_value or '' }}" placeholder="https://…"></label>
+      {% endif %}
+      <label class="ck-field ck-wide"><span>Note</span><input type="text" name="note" value="{{ d.note if d and d.note else '' }}" placeholder="optional"></label>
+    {% if mode == "card" %}</div>{% else %}</div></details>{% endif %}
+
+    <div class="ck-actions" role="group" aria-label="State">
+      {% for key, label, ic in [("done", "Done", "check"), ("not_done", "Not done", "x"), ("not_relevant", "Not relevant", "circle-help")] %}
+      <button class="btn btn-sm ck-state ck-state-{{ key }}" name="state" value="{{ key }}" aria-pressed="{{ 'true' if s.state == key else 'false' }}">{{ label }}</button>
+      {% endfor %}
+      {% if s.state != "open" %}<button class="link-btn small" name="state" value="open" title="Back to 'not assessed'">Reset</button>{% endif %}
+      <span class="spacer"></span>
+      <button class="btn btn-sm btn-ghost ck-save" name="_save" value="1">{{ icon("save") }} Save fields</button>
+    </div>
+  </form>
+</article>
+{%- endmacro %}
+
+{# The start questions as a form (guide and project form). #}
+{% macro questions_form(pr, cl, answers, inline=True) -%}
+{% for q in cl.questions %}
+<fieldset class="question">
+  <legend>{{ q.label }}{% if q.id in checklist.REQUIRED_QUESTIONS %} <span class="req" title="required">*</span>{% endif %}</legend>
+  {{ help_toggle(q.help, q.links, cl) }}
+  <div class="q-options">
+    {% for key, label in q.options.items() %}
+    {% if q.multi %}
+    <label class="q-opt"><input type="checkbox" name="answers.{{ q.id }}" value="{{ key }}" {% if key in (answers.get(q.id) or []) %}checked{% endif %}> {{ label }}</label>
+    {% else %}
+    <label class="q-opt"><input type="radio" name="answers.{{ q.id }}" value="{{ key }}" {% if answers.get(q.id) == key %}checked{% endif %}> {{ label }}</label>
+    {% endif %}
+    {% endfor %}
+  </div>
+</fieldset>
+{% endfor %}
+{%- endmacro %}

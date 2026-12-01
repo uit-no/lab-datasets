@@ -24,10 +24,10 @@ from starlette.middleware.sessions import SessionMiddleware
 from markdown_it import MarkdownIt
 from markupsafe import Markup
 
-from . import auth, completeness, doi, forms, skill, yamlio
+from . import auth, checklist, completeness, doi, forms, skill, yamlio
 from .config import Settings, load_settings
 from .gitrepo import SANDBOX_EMAIL, GitError, GitRepo, same_remote
-from .models import ID_PATTERN, LOCATION_KINDS, SHARING, STATUSES, Dataset, Person, slack_channel_url
+from .models import ID_PATTERN, LOCATION_KINDS, SHARING, STATUSES, Dataset, Person, Project, slack_channel_url
 from .store import Catalog, Conflict, StoreError
 
 log = logging.getLogger(__name__)
@@ -137,11 +137,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         get=forms.get,
         slack_channel_url=slack_channel_url,
         cat=cat,
+        checklist=checklist,
+        today=dt.date.today,
     )
     env.filters["markdown"] = lambda s: Markup(md.render(s or ""))
     env.filters["ago"] = time_ago
     env.filters["date"] = lambda iso: dt.datetime.fromisoformat(iso).strftime("%-d %b %Y, %H:%M")
     env.filters["tojson_attr"] = lambda v: json.dumps(v, ensure_ascii=False)
+    env.filters["help"] = lambda text: checklist.help_html(text, lambda name: static_url(f"help/{name}"))
+    env.filters["day"] = lambda d: d.strftime("%-d %b %Y") if d else ""
 
     def current_user(request: Request) -> Person | None:
         """The signed-in person (or LABCAT_USER when Slack login is off)."""
@@ -187,6 +191,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if flash:
             resp.set_cookie("flash", quote(flash), max_age=30)
         return resp
+
+    def project_status(pr: Project) -> checklist.ProjectStatus:
+        return checklist.evaluate(checklist.load(), pr)
+
+    env.globals["project_status"] = project_status
 
     def get_ds(dataset_id: str) -> Dataset:
         ds = cat.datasets.get(dataset_id)
@@ -516,6 +525,175 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 return content.decode("utf-8", errors="replace")
         return str(form.get("yaml") or "")
 
+    # --- projects --------------------------------------------------------
+    def get_project(project_id: str) -> Project:
+        pr = cat.projects.get(project_id)
+        if pr is None:
+            raise HTTPException(404, "No such project")
+        return pr
+
+    @app.get("/projects", response_class=HTMLResponse)
+    def projects(request: Request, show: str = ""):
+        rows = []
+        for pr in sorted(cat.projects.values(), key=lambda p: p.id, reverse=True):
+            if pr.retired and show != "all":
+                continue
+            rows.append((pr, project_status(pr)))
+        return render(request, "projects.html", rows=rows, show=show,
+                      n_retired=sum(p.retired for p in cat.projects.values()))
+
+    def project_form(request, mode, values, errors=None, message=None, base_sha=None, status_code=200, pr=None):
+        return render(request, "project_form.html", status_code=status_code, mode=mode, v=values,
+                      errors=errors or {}, message=message, base_sha=base_sha, pr=pr,
+                      cl=checklist.load(), this_year=dt.date.today().year)
+
+    @app.get("/projects/new", response_class=HTMLResponse)
+    def project_new(request: Request):
+        user = current_user(request)
+        return project_form(request, "new", {"leader": user.id, "members": [user.id]})
+
+    @app.post("/projects/new", response_class=HTMLResponse)
+    async def project_create(request: Request):
+        form = await read_form(request)
+        data = forms.parse_project_form(list(form.multi_items()))
+        fill_id(data, form.get("_year"))
+        data["template"] = checklist.load().version
+        try:
+            res = cat.save_project(data, current_user(request), create=True)
+        except StoreError as e:
+            return project_form(request, "new", data, e.errors, str(e), status_code=422)
+        return redirect(f"/p/{res.project.id}", "Project created. The guide below takes you through the next steps.")
+
+    @app.get("/p/{project_id}.yaml")
+    def project_yaml(project_id: str):
+        get_project(project_id)
+        return PlainTextResponse(cat.project_text(project_id) or "", media_type="text/yaml",
+                                 headers={"Content-Disposition": f'attachment; filename="{project_id}.yaml"'})
+
+    @app.get("/p/{project_id}", response_class=HTMLResponse)
+    def project_page(request: Request, project_id: str, view: str = "guide"):
+        pr = get_project(project_id)
+        view = view if view in ("guide", "checklist") else "guide"
+        hist = cat.git.log(cat.project_path(pr.id), limit=1)
+        return render(request, "project.html", pr=pr, st=project_status(pr), view=view, cl=checklist.load(),
+                      datasets=cat.datasets_of(pr.id), last=hist[0] if hist else None,
+                      emails=email_drafts(request, pr))
+
+    def email_drafts(request: Request, pr: Project) -> dict:
+        """Filled-in email drafts per item that has one: {item_id: {lang: draft}}."""
+        cl = checklist.load()
+        user = current_user(request)
+        base = str(request.base_url).rstrip("/")
+        out = {}
+        for item in cl.items:
+            if not item.email:
+                continue
+            out[item.id] = {}
+            for lang in ("en", "no"):
+                period = " – ".join(x for x in (pr.period.start, pr.period.end) if x) or "–"
+                values = {
+                    "title": pr.title,
+                    "leader": cat.person_name(pr.leader),
+                    "period": period,
+                    "route": cl.routes.get(checklist.route_of(pr.answers) or "", {}).get(lang, ""),
+                    "summary": pr.summary or "",
+                    "export_url": f"{base}/p/{pr.id}/export?lang={lang}",
+                    "me": user.name if user else "",
+                    "institute_leader": cat.site.institute_leader or ("instituttleder" if lang == "no" else "head of department"),
+                    "to": cat.site.institute_leader_email or "",
+                }
+                out[item.id][lang] = checklist.render_email(cl, item.email, lang, values, pr)
+        return out
+
+    @app.get("/p/{project_id}/edit", response_class=HTMLResponse)
+    def project_edit(request: Request, project_id: str):
+        pr = get_project(project_id)
+        return project_form(request, "edit", pr.model_dump(mode="json"), base_sha=cat.project_shas.get(pr.id), pr=pr)
+
+    @app.post("/p/{project_id}/edit", response_class=HTMLResponse)
+    async def project_edit_save(request: Request, project_id: str):
+        pr = get_project(project_id)
+        form = await read_form(request)
+        items = list(form.multi_items())
+        data = forms.parse_project_form(items)
+        current = pr.to_yaml_data()
+        for keep in ("items", "template", "retired"):
+            if keep in current:
+                data[keep] = current[keep]
+        data["id"] = pr.id
+        fields = dict(items)
+        only_answers = fields.get("_part") == "answers"
+        if only_answers:  # the start questions in the guide: keep everything else
+            data = current | {"answers": data.get("answers", {})}
+        try:
+            res = cat.save_project(data, current_user(request), base_sha=fields.get("_base_sha") or None,
+                                   prefer_mine=fields.get("_resolve") == "mine")
+        except StoreError as e:
+            if only_answers:
+                return redirect(f"/p/{pr.id}", str(e) + " " + "; ".join(e.errors.values()))
+            return project_form(request, "edit", data, e.errors, str(e), fields.get("_base_sha"), 422, pr=pr)
+        except Conflict:
+            return redirect(f"/p/{pr.id}", "Someone changed the same fields meanwhile. Please check and try again.")
+        if res.commit is None:
+            return redirect(f"/p/{pr.id}", "Nothing changed.")
+        return redirect(f"/p/{pr.id}", "Saved." + (" Someone else edited this project meanwhile; their changes were kept." if res.merged else ""))
+
+    @app.post("/p/{project_id}/items/{item_id}")
+    async def project_item(request: Request, project_id: str, item_id: str):
+        pr = get_project(project_id)
+        form = await read_form(request)
+        values = {k: v.strip() for k, v in form.items() if k in ("state", "date", "reference", "link", "note")}
+        if values.get("link", "").lower().startswith("www."):
+            values["link"] = "https://" + values["link"]
+        if "state" in values and values["state"] not in checklist.STATES:
+            raise HTTPException(400)
+        if form.get("_accept"):  # confirm the suggested answer
+            st = project_status(pr).by_id(item_id)
+            if st is None or st.suggestion is None:
+                raise HTTPException(400)
+            values["state"] = st.suggestion.state
+            if not values.get("note"):
+                values["note"] = st.suggestion.reason
+        view = form.get("_view") or "guide"
+        back = f"/p/{pr.id}" + ("?view=checklist" if view == "checklist" else "") + f"#item-{item_id}"
+        try:
+            cat.set_item(pr.id, item_id, values, current_user(request))
+        except StoreError as e:
+            msg = str(e)
+            if e.errors:
+                msg = "Could not save: " + "; ".join(f"{k.split('.')[-1]}: {v}" for k, v in e.errors.items())
+            return redirect(back, msg)
+        item = checklist.load().item(item_id)
+        state = values.get("state")
+        msg = f"{item.title}: {checklist.STATES[state].lower()}." if state else f"{item.title}: saved."
+        return redirect(back, msg)
+
+    @app.post("/p/{project_id}/upgrade")
+    def project_upgrade(request: Request, project_id: str):
+        get_project(project_id)
+        cat.upgrade_project(project_id, current_user(request))
+        return redirect(f"/p/{project_id}?view=checklist", "Checklist upgraded. New items are marked as not assessed yet.")
+
+    @app.post("/p/{project_id}/retire")
+    def project_retire(request: Request, project_id: str, retired: bool = Form(False)):
+        pr = get_project(project_id)
+        data = pr.to_yaml_data() | {"retired": retired}
+        cat.save_project(data, current_user(request), cat.project_shas.get(pr.id),
+                         message=f"{'Retire' if retired else 'Reactivate'} project {pr.id}")
+        return redirect(f"/p/{pr.id}", "Project retired. It is hidden from the list but kept." if retired else "Project is active again.")
+
+    @app.get("/p/{project_id}/history", response_class=HTMLResponse)
+    def project_history(request: Request, project_id: str):
+        pr = get_project(project_id)
+        return render(request, "project_history.html", pr=pr, entries=cat.project_history(project_id))
+
+    @app.get("/p/{project_id}/export", response_class=HTMLResponse)
+    def project_export(request: Request, project_id: str, lang: str = "no"):
+        pr = get_project(project_id)
+        lang = lang if lang in ("no", "en") else "no"
+        return render(request, "project_export.html", pr=pr, st=project_status(pr), lang=lang,
+                      cl=checklist.load(), datasets=cat.datasets_of(pr.id), exported=dt.date.today())
+
     # --- people ----------------------------------------------------------
     @app.get("/people", response_class=HTMLResponse)
     def people(request: Request):
@@ -634,7 +812,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return {"id": "", "available": False}
         base = f"{year}-{slug}"
         cand, n = base, 2
-        while cand in cat.datasets:
+        while cand in cat.datasets or cand in cat.projects:
             cand, n = f"{base}-{n}", n + 1
         return {"id": cand, "available": True}
 
@@ -643,7 +821,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         id = read_query(request).get("id", "")
         if not re.fullmatch(ID_PATTERN, id):
             return {"ok": False, "message": "Use YYYY-short-name: lowercase letters, digits and dashes."}
-        if id in cat.datasets:
+        if id in cat.datasets or id in cat.projects:
             return {"ok": False, "message": "This ID is already taken."}
         return {"ok": True, "message": "Available"}
 

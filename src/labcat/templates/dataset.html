@@ -209,6 +209,18 @@
     </section>
     {% endif %}
 
+    {% if ds.project and ds.project in cat.projects %}
+    {% set pr = cat.projects[ds.project] %}{% set pst = project_status(pr) %}
+    <section class="card facts">
+      <h2 class="card-title">{{ icon("flask-conical") }} Project</h2>
+      <p><a href="/p/{{ pr.id }}"><strong>{{ pr.title }}</strong></a></p>
+      <dl>
+        {% for name, ref in pst.refs() %}<dt>{{ name }}</dt><dd>{{ ref }}</dd>{% endfor %}
+      </dl>
+      {% if pr.teams %}<a class="btn btn-sm" href="{{ pr.teams }}" target="_blank" rel="noopener">{{ icon("users") }} Open project Teams</a>{% endif %}
+    </section>
+    {% endif %}
+
     {% set l = ds.legal %}
     <section class="card facts">
       <h2 class="card-title">{{ icon("scale") }} Ethics and sharing</h2>

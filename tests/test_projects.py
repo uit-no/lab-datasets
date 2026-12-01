@@ -1,0 +1,97 @@
+from conftest import minimal
+
+from labcat import checklist
+
+NEW = {
+    "title": "Pupil and TMS", "id": "", "_year": "2027", "leader": "matthias", "members": "matthias",
+    "slack.channels": "tms-pupil", "period.start": "2027-03", "period.end": "2028-06",
+}
+
+
+def create(client, **kw):
+    r = client.post("/projects/new", data=NEW | kw)
+    assert r.status_code == 303, r.text
+    return r.headers["location"]
+
+
+def test_create_answer_and_tick(client, repo):
+    url = create(client)
+    assert url == "/p/2027-pupil-tms"
+    page = client.get(url).text
+    assert "A few questions about the project" in page
+    # answer the start questions from the guide
+    r = client.post(f"{url}/edit", data={"_part": "answers", "answers.personal_data": "yes",
+                                         "answers.health_research": "no", "answers.registry_only": "no"})
+    assert r.status_code == 303
+    page = client.get(url).text
+    assert "Next step" in page and "Set up Teams for the project" in page
+    # set up Teams: the link goes to the project's teams field
+    r = client.post(f"{url}/items/teams", data={"state": "done", "link": "https://teams.microsoft.com/l/team/x"})
+    assert r.status_code == 303
+    text = (repo / "projects/2027-pupil-tms.yaml").read_text()
+    assert "teams: https://teams.microsoft.com/l/team/x" in text and "teams:\n    state: done" in text
+    # a state button keeps the fields already filled in
+    client.post(f"{url}/items/ips_rec", data={"state": "not_done", "reference": "2027/04"})
+    client.post(f"{url}/items/ips_rec", data={"state": "done"})
+    pr = client.app.state.cat.projects["2027-pupil-tms"]
+    assert pr.items["ips_rec"].state == "done" and pr.items["ips_rec"].reference == "2027/04"
+    # confirm a suggestion
+    client.post(f"{url}/items/rek_apply", data={"_accept": "1"})
+    pr = client.app.state.cat.projects["2027-pupil-tms"]
+    assert pr.items["rek_apply"].state == "not_relevant" and "IPS-REC" in pr.items["rek_apply"].note
+    # reset removes the entry
+    client.post(f"{url}/items/rek_apply", data={"state": "open", "note": ""})
+    assert "rek_apply" not in client.app.state.cat.projects["2027-pupil-tms"].items
+    for view in ("", "?view=checklist"):
+        assert client.get(url + view).status_code == 200
+    for sub in ("/history", "/export?lang=no", "/export?lang=en", "/edit", ".yaml"):
+        assert client.get(url + sub).status_code == 200, sub
+    export = client.get(f"{url}/export?lang=no").text
+    assert "FØR OPPSTART" in export and "Godkjenning fra IPS-REC" in export and "2027/04" in export
+    hist = client.get(f"{url}/history").text
+    assert "IPS-REC approval" in hist
+    assert "project" in client.get("/changes").text
+
+
+def test_email_draft_on_page(client):
+    url = create(client, **{"answers.personal_data": "yes", "answers.health_research": "no", "answers.registry_only": "no"})
+    page = client.get(f"{url}?view=checklist").text
+    assert "Email draft" in page and "Godkjenning av forskningsprosjekt" in page and "Approval of research project" in page
+
+
+def test_invalid_link_and_unknown_answer(client):
+    url = create(client)
+    r = client.post(f"{url}/items/protocol", data={"state": "done", "link": "javascript:alert(1)"})
+    assert r.status_code == 303 and "Could%20not%20save" in r.headers["set-cookie"]
+    assert "protocol" not in client.app.state.cat.projects["2027-pupil-tms"].items
+    r = client.post("/projects/new", data=NEW | {"title": "Other one", "answers.personal_data": "maybe"})
+    assert r.status_code == 422 and "not one of the offered answers" in r.text
+
+
+def test_dataset_links_to_project(client):
+    create(client)
+    r = client.post("/new", data={"_mode": "quick", "title": "Test study", "id": "2020-test-study", "contact": "matthias",
+                                  "project": "2027-pupil-tms"})
+    assert r.status_code == 303
+    assert "Pupil and TMS" in client.get("/d/2020-test-study").text
+    assert "Test study" in client.get("/p/2027-pupil-tms").text
+    r = client.post("/new", data={"_mode": "quick", "title": "Other", "id": "2020-other", "contact": "matthias", "project": "2027-nope"})
+    assert r.status_code == 422
+
+
+def test_ids_shared_between_projects_and_datasets(client):
+    client.post("/new", data={"_mode": "quick", **minimal(id="2027-pupil-tms")})
+    r = client.post("/projects/new", data=NEW | {"id": "2027-pupil-tms"})
+    assert r.status_code == 422
+
+
+def test_upgrade(client, monkeypatch):
+    url = create(client)
+    cl = checklist.load()
+    newer = checklist.Checklist(**{**cl.__dict__, "version": "2099-01",
+                                   "items": cl.items + [checklist.Item("brand_new", "before", {"en": "Brand new", "no": "Ny"}, "2099-01")]})
+    monkeypatch.setattr(checklist, "load", lambda path=checklist.PATH: newer)
+    assert "The checklist has been updated" in client.get(url).text
+    client.post(f"{url}/upgrade")
+    assert client.app.state.cat.projects["2027-pupil-tms"].template == "2099-01"
+    assert "Brand new" in client.get(f"{url}?view=checklist").text

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, field, picker %}
+{% from "_project_macros.html" import questions_form with context %}
+{% block title %}{% if mode == "edit" %}Edit {{ pr.title }}{% else %}New project{% endif %}{% endblock %}
+{% block body_class %}page-form{% endblock %}
+{% block content %}
+<nav class="crumbs">
+  {% if mode == "edit" %}<a href="/p/{{ pr.id }}">{{ icon("arrow-left") }} Back to the project</a>
+  {% else %}<a href="/projects">{{ icon("arrow-left") }} All projects</a>{% endif %}
+</nav>
+<div class="form-head">
+  {% if mode == "edit" %}
+  <h1>Edit <span class="muted">·</span> {{ pr.title }}</h1>
+  <p class="lead">The checklist itself is filled in on the project page.</p>
+  {% else %}
+  <h1>New project</h1>
+  <p class="lead">A project is one study with its approvals. Only the title is needed now; the project page then guides you through the rest.</p>
+  {% endif %}
+</div>
+
+{% if message %}
+<div class="banner banner-error" role="alert">{{ icon("triangle-alert") }}<div><strong>{{ message }}</strong>
+  {% for k, msg in errors.items() if k not in ("title", "id", "leader", "members", "teams") %}<br>{{ k }}: {{ msg }}{% endfor %}</div></div>
+{% endif %}
+
+<form method="post" class="card project-form" data-encode novalidate id="dsform" data-mode="project"
+      action="{{ '/p/' ~ pr.id ~ '/edit' if mode == 'edit' else '/projects/new' }}">
+  {% if base_sha %}<input type="hidden" name="_base_sha" value="{{ base_sha }}">{% endif %}
+
+  {% call field("title", "Title", errors, required=True) %}
+  <input id="f-title" name="title" type="text" value="{{ v.get('title', '') }}" required placeholder="e.g. TMS and pupil-linked arousal" data-title>
+  {% endcall %}
+
+  {% if mode == "new" %}
+  <div class="field-row">
+    {% call field("id", "ID", errors, hint="Leave empty to make one from the year and title.", cls="grow") %}
+    <input id="f-id" name="id" type="text" value="{{ v.get('id', '') }}" placeholder="{{ this_year }}-short-name" class="mono" data-id-input>
+    <span class="id-state small" data-id-state></span>
+    {% endcall %}
+    {% call field("_year", "Year", errors, cls="narrow") %}
+    <input id="f-_year" name="_year" type="number" value="{{ this_year }}" min="1990" max="2100" data-year>
+    {% endcall %}
+  </div>
+  {% endif %}
+
+  {% call field("summary", "What is the study about?", errors, hint="Two or three sentences; used in the email to the head of department.") %}
+  <textarea id="f-summary" name="summary" rows="3">{{ v.get('summary') or '' }}</textarea>
+  {% endcall %}
+
+  <div class="field-row">
+    {% call field("leader", "Project leader", errors, required=True, cls="grow", hint="For student projects: the supervisor.") %}
+    <select id="f-leader" name="leader">
+      {% for p in cat.people|sort(attribute="name") %}
+      <option value="{{ p.id }}" {% if v.get('leader') == p.id %}selected{% endif %}>{{ p.name }}{% if not p.active %} (alumni){% endif %}</option>
+      {% endfor %}
+    </select>
+    {% endcall %}
+  </div>
+
+  {% set member_opts = [] %}{% for p in cat.people|sort(attribute="name") %}{% if member_opts.append([p.id, p.name]) %}{% endif %}{% endfor %}
+  {% call field("members", "Members", errors, hint="Everyone working on the project, including students.") %}
+  {{ picker("members", v.get("members") or [], member_opts, "Type a name…") }}
+  {% endcall %}
+
+  <div class="field-row">
+    {% call field("slack.channels", "Slack channel(s)", errors, cls="grow", hint="Where the project is discussed, e.g. tms-pupil. Reminders will go here.") %}
+    <input id="f-slack-channels" name="slack.channels" type="text" value="{{ (get(v, 'slack.channels') or [])|join(', ') }}" placeholder="channel-name" class="mono">
+    {% endcall %}
+  </div>
+
+  {% call field("teams", "Teams", errors, hint="Link to the project's team (in Teams: ⋯ next to the team → Get link to team). You can add it later; the guide explains how to set one up.") %}
+  <input id="f-teams" name="teams" type="url" value="{{ v.get('teams') or '' }}" placeholder="https://teams.microsoft.com/l/team/…">
+  {% endcall %}
+
+  <div class="field-row">
+    {% call field("period.start", "Start", errors, cls="narrow", hint="Planned start of data collection.") %}
+    <input id="f-period-start" name="period.start" type="text" value="{{ get(v, 'period.start', '') }}" placeholder="2027-03" class="mono">
+    {% endcall %}
+    {% call field("period.end", "End", errors, cls="narrow", hint="Planned end of the project (as in the approvals).") %}
+    <input id="f-period-end" name="period.end" type="text" value="{{ get(v, 'period.end', '') }}" placeholder="2028-12" class="mono">
+    {% endcall %}
+    {% call field("linking_key_delete_by", "Delete linking key by", errors, cls="narrow", hint="From the approvals; you get a reminder.") %}
+    <input id="f-linking_key_delete_by" name="linking_key_delete_by" type="date" value="{{ v.get('linking_key_delete_by') or '' }}">
+    {% endcall %}
+  </div>
+
+  <h2 class="form-section-title">Start questions</h2>
+  <p class="muted small">They decide which approvals the guide asks for. You can also answer them later on the project page.</p>
+  <div class="questions">{{ questions_form(pr, cl, v.get("answers") or {}) }}</div>
+
+  {% call field("notes", "Notes", errors) %}
+  <textarea id="f-notes" name="notes" rows="3">{{ v.get('notes') or '' }}</textarea>
+  {% endcall %}
+
+  <div class="form-actions">
+    <button class="btn btn-primary">{{ icon("save") }} {{ "Save" if mode == "edit" else "Create project" }}</button>
+    <a class="btn btn-ghost" href="{{ '/p/' ~ pr.id if mode == 'edit' else '/projects' }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ static_url('form.js') }}" defer></script>{% endblock %}
