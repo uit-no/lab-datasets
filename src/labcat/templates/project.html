@@ -1,49 +1,72 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, person_link, status_badge with context %}
+{% from "_macros.html" import icon, person_link, status_badge, initials with context %}
 {% from "_project_macros.html" import item_block, stage_badge, questions_form, help_toggle, due_chip with context %}
 {% block title %}{{ pr.title }}{% endblock %}
 {% block content %}
+{% set docs = st.documents() %}
+{% set n_linked = docs|selectattr("data")|selectattr("data.link")|list|length %}
+{% set todo = st.todo_now %}
+{% set dp = dmp_progress(pr) %}
+{% set url = "/p/" ~ pr.id %}
+
 <nav class="crumbs"><a href="/projects">{{ icon("arrow-left") }} All projects</a></nav>
 
 {% if pr.retired %}
 <div class="banner banner-warn">
   {{ icon("archive") }}
   <div><strong>This project is retired.</strong> It is hidden from the project list but kept, together with its history.</div>
-  <form method="post" action="/p/{{ pr.id }}/retire"><button class="btn btn-sm">Make active again</button></form>
+  <form method="post" action="{{ url }}/retire"><button class="btn btn-sm">Make active again</button></form>
 </div>
 {% endif %}
 
-<header class="ds-header">
-  <div class="ds-header-main">
+{# ---------------- project header: the same on every tab ---------------- #}
+<header class="card pj-header">
+  <div class="pj-top">
     <div class="ds-meta-line">
       {{ stage_badge(st.stage) }}
       {% if st.route %}<span class="pill">{{ cl.routes[st.route].en }}</span>{% endif %}
       <button type="button" class="id-chip" data-copy="{{ pr.id }}" title="Copy ID">{{ pr.id }} {{ icon("copy") }}</button>
     </div>
-    <h1>{{ pr.title }}</h1>
-    <p class="ds-byline">
-      {{ icon("user") }} Project leader: <strong>{{ person_link(pr.leader) }}</strong>
-      {% if pr.period.start %}<span class="sep">·</span>{{ icon("calendar") }} {{ pr.period.start }}{% if pr.period.end %} – {{ pr.period.end }}{% endif %}{% endif %}
-      {% if last %}<span class="sep">·</span>{{ icon("clock") }} Updated {{ last.date|ago }} by {{ last.author_name }}{% endif %}
-    </p>
+    <div class="pj-tools">
+      <a class="btn btn-sm" href="{{ url }}/edit">{{ icon("pencil") }} Edit</a>
+      <details class="menu">
+        <summary class="btn btn-sm btn-icon" aria-label="More actions">{{ icon("menu") }}</summary>
+        <div class="menu-pop">
+          <a href="{{ url }}/history">{{ icon("history") }} History</a>
+          <a href="{{ url }}.yaml">{{ icon("download") }} Download YAML</a>
+          {% if not pr.retired %}
+          <form method="post" action="{{ url }}/retire" data-confirm="Retire this project? It will be hidden from the list, but nothing is deleted.">
+            <input type="hidden" name="retired" value="true">
+            <button type="submit" class="danger">{{ icon("archive") }} Retire project…</button>
+          </form>
+          {% endif %}
+        </div>
+      </details>
+    </div>
   </div>
-  <div class="ds-actions">
-    {% if pr.teams %}<a class="btn btn-teams" href="{{ pr.teams }}" target="_blank" rel="noopener">{{ icon("users") }} Open in Teams</a>{% endif %}
-    <a class="btn" href="/p/{{ pr.id }}/edit">{{ icon("pencil") }} Edit</a>
+  <h1>{{ pr.title }}</h1>
+  <p class="pj-facts">
+    <span>{{ icon("user") }} {{ person_link(pr.leader) }}{% set others = pr.members|reject("equalto", pr.leader)|list %}{% if others %} <a href="{{ url }}#people" class="muted">+ {{ others|length }}</a>{% endif %}</span>
+    {% if pr.period.start %}<span>{{ icon("calendar") }} {{ pr.period.start }} – {{ pr.period.end or "?" }}</span>{% endif %}
+    {% for name, ref in st.refs() %}<span title="{{ name }} reference">{{ icon("shield-check") }} {{ name }} {{ ref }}</span>{% endfor %}
+    {% if pr.linking_key_delete_by %}<span title="Delete the linking key by">{{ icon("lock") }} key until {{ pr.linking_key_delete_by|day }}</span>{% endif %}
+  </p>
+  <div class="pj-actions">
+    {% if pr.teams %}<a class="btn btn-sm btn-teams" href="{{ pr.teams }}" target="_blank" rel="noopener">{{ icon("users") }} Open in Teams</a>
+    {% else %}<a class="btn btn-sm btn-warn" href="{{ url }}?view=todo#item-teams">{{ icon("triangle-alert") }} Set up Teams</a>{% endif %}
+    {% for ch in pr.slack.channels %}{% set u = slack_channel_url(ch, cat.site.slack_workspace) %}
+    {% if u %}<a class="btn btn-sm" href="{{ u }}" target="_blank" rel="noopener">{{ icon("message-square") }} #{{ ch }}</a>{% endif %}
+    {% endfor %}
+    <a class="btn btn-sm" href="{{ url }}/dmp">{{ icon("notebook-pen") }} Data management plan <span class="btn-count">{{ dp.answered }}/{{ dp.total }}</span></a>
     <details class="menu">
-      <summary class="btn btn-icon" aria-label="More actions">{{ icon("menu") }}</summary>
+      <summary class="btn btn-sm">{{ icon("download") }} Export {{ icon("chevron-down") }}</summary>
       <div class="menu-pop">
-        <a href="/p/{{ pr.id }}/export?lang=no">{{ icon("file-text") }} Checklist for approval (norsk)</a>
-        <a href="/p/{{ pr.id }}/export?lang=en">{{ icon("file-text") }} Checklist for approval (English)</a>
-        <a href="/p/{{ pr.id }}/dmp">{{ icon("notebook-pen") }} Data management plan</a>
-        <a href="/p/{{ pr.id }}/history">{{ icon("history") }} History</a>
-        <a href="/p/{{ pr.id }}.yaml">{{ icon("download") }} Download YAML</a>
-        {% if not pr.retired %}
-        <form method="post" action="/p/{{ pr.id }}/retire" data-confirm="Retire this project? It will be hidden from the list, but nothing is deleted.">
-          <input type="hidden" name="retired" value="true">
-          <button type="submit" class="danger">{{ icon("archive") }} Retire project…</button>
-        </form>
-        {% endif %}
+        <span class="menu-label">Checklist for approval</span>
+        <a href="{{ url }}/export?lang=no">{{ icon("file-text") }} Norsk</a>
+        <a href="{{ url }}/export?lang=en">{{ icon("file-text") }} English</a>
+        <span class="menu-label">Data management plan</span>
+        <a href="{{ url }}/dmp/export?lang=no">{{ icon("file-text") }} Norsk</a>
+        <a href="{{ url }}/dmp/export?lang=en">{{ icon("file-text") }} English</a>
       </div>
     </details>
   </div>
@@ -54,11 +77,10 @@
   {{ icon("sparkles") }}
   <div><strong>The checklist has been updated</strong> (version {{ cl.version }}; this project uses {{ pr.template }}).
     Upgrading adds {{ st.new_items|length }} item{{ "s" if st.new_items|length > 1 }}: {{ st.new_items|map(attribute="title")|join(", ") }}. Nothing you filled in changes.</div>
-  <form method="post" action="/p/{{ pr.id }}/upgrade"><button class="btn btn-sm">Upgrade</button></form>
+  <form method="post" action="{{ url }}/upgrade"><button class="btn btn-sm">Upgrade</button></form>
 </div>
 {% endif %}
 
-{# stage bar #}
 {% set stages = ["setup", "approvals", "running", "closing", "closed"] %}
 {% set cur = stages.index(st.stage) %}
 <ol class="stagebar" aria-label="Project stage">
@@ -70,262 +92,268 @@
   {% endfor %}
 </ol>
 
+{% set tabs = [
+  ("overview", "Overview", "layout-grid", None),
+  ("todo", "To do", "circle-check", todo|length or None),
+  ("checklist", "Checklist", "list", st.not_assessed|length or None),
+  ("documents", "Documents", "file-text", n_linked ~ "/" ~ docs|length),
+  ("datasets", "Datasets", "database", datasets|length or None),
+] %}
 <nav class="viewtabs" aria-label="Views">
-  <a href="/p/{{ pr.id }}" {% if view == "guide" %}aria-current="page"{% endif %}>{{ icon("wand-sparkles") }} Guide</a>
-  <a href="/p/{{ pr.id }}?view=checklist" {% if view == "checklist" %}aria-current="page"{% endif %}>{{ icon("list") }} Checklist
-    {% if st.not_assessed %}<span class="nav-count" title="items not assessed yet">{{ st.not_assessed|length }}</span>{% endif %}</a>
-  <span class="spacer"></span>
-  <span class="small muted">{{ st.progress }}% assessed</span>
-  <span class="meter" style="width: 90px"><span style="width: {{ st.progress }}%"></span></span>
+  {% for key, label, ic, n in tabs %}
+  <a href="{{ url }}{{ '' if key == 'overview' else '?view=' ~ key }}" {% if view == key %}aria-current="page"{% endif %}>{{ icon(ic) }} {{ label }}
+    {% if n %}<span class="tab-count">{{ n }}</span>{% endif %}</a>
+  {% endfor %}
 </nav>
 
-<div class="ds-layout">
-  <div class="ds-main">
-  {% if view == "guide" %}
-    {% if st.missing_answers %}
-    <section class="card guide-card" id="questions">
-      <p class="eyebrow">Step 1</p>
-      <h2>A few questions about the project</h2>
-      <p class="muted">The answers decide which approvals you need. Most of our projects are psychology studies with personal data: they need IPS-REC and Sikt, not REK.</p>
-      <form method="post" action="/p/{{ pr.id }}/edit" data-encode class="questions">
-        <input type="hidden" name="_part" value="answers">
-        <input type="hidden" name="_base_sha" value="{{ cat.project_shas.get(pr.id) }}">
-        {{ questions_form(pr, cl, pr.answers) }}
-        <div class="form-actions"><button class="btn btn-primary">{{ icon("arrow-right") }} Continue</button></div>
-      </form>
-    </section>
-    {% else %}
+<div class="pj-body">
+{# ======================= Overview ======================= #}
+{% if view == "overview" %}
+  {% if st.missing_answers %}
+  <section class="card guide-card" id="questions">
+    <p class="eyebrow">First step</p>
+    <h2>A few questions about the project</h2>
+    <p class="muted">The answers decide which approvals you need. Most of our projects are psychology studies with personal data: they need IPS-REC and Sikt, not REK.</p>
+    <form method="post" action="{{ url }}/edit" data-encode class="questions">
+      <input type="hidden" name="_part" value="answers">
+      <input type="hidden" name="_base_sha" value="{{ cat.project_shas.get(pr.id) }}">
+      {{ questions_form(pr, cl, pr.answers) }}
+      <div class="form-actions"><button class="btn btn-primary">{{ icon("arrow-right") }} Continue</button></div>
+    </form>
+  </section>
+  {% else %}
+  <div class="ov-grid">
+    <section class="card ov-next">
       {% if st.next %}
-      <section class="guide-next">
-        <p class="eyebrow">{% if st.next.overdue %}Overdue{% else %}Next step{% endif %}</p>
-        {{ item_block(st.next, pr, cl, emails, view, mode="card", help_open=True) }}
-      </section>
-      {% elif st.stage == "running" %}
-      <section class="card guide-card">
-        <h2>{{ icon("circle-check") }} All set for now</h2>
-        <p class="muted">The approvals are in place. The app reminds the project channel when something is due{% if not pr.period.end %}; add the planned end date on <a href="/p/{{ pr.id }}/edit">Edit</a> so it knows when the project closes{% endif %}.</p>
-      </section>
+      <p class="eyebrow">{% if st.next.overdue %}Overdue{% else %}Next step{% endif %}</p>
+      <h2>{{ st.next.item.title }}</h2>
+      <p class="muted small">{{ checklist.PHASES[st.next.item.phase] }} {{ due_chip(st.next) }}</p>
+      <a class="btn btn-primary" href="{{ url }}?view=todo#item-{{ st.next.id }}">{{ icon("arrow-right") }} Go</a>
+      {% if todo|length > 1 %}<a class="btn btn-ghost" href="{{ url }}?view=todo">{{ todo|length - 1 }} more to do</a>{% endif %}
       {% elif st.stage == "closed" %}
-      <section class="card guide-card"><h2>{{ icon("circle-check") }} Project closed</h2><p class="muted">Everything is done. Thank you!</p></section>
+      <p class="eyebrow">Done</p><h2>Project closed</h2><p class="muted">Everything is done. Thank you!</p>
+      {% else %}
+      <p class="eyebrow">Next step</p><h2>Nothing to do right now</h2>
+      <p class="muted">The approvals are in place. The project channel gets a reminder when something is due{% if not pr.period.end %}; add the planned end date on <a href="{{ url }}/edit">Edit</a> so the app knows when the project closes{% endif %}.</p>
       {% endif %}
+    </section>
 
-      {% set attention = st.attention|rejectattr("id", "equalto", st.next.id if st.next else "")|list %}
-      {% if attention %}
-      <section class="card">
-        <h2 class="card-title">{{ icon("clock") }} Coming up</h2>
-        {% for s in attention %}{{ item_block(s, pr, cl, emails, view) }}{% endfor %}
-      </section>
-      {% endif %}
+    {% set coming = st.attention|rejectattr("id", "equalto", st.next.id if st.next else "")|list %}
+    <section class="card ov-coming">
+      <h2 class="card-title">{{ icon("clock") }} Coming up</h2>
+      {% if coming %}
+      <ul class="later-list">{% for s in coming %}<li><a href="{{ url }}?view=todo#item-{{ s.id }}">{{ s.item.title }}</a> {{ due_chip(s) }}</li>{% endfor %}</ul>
+      {% else %}<p class="small muted">Nothing due in the next 30 days.</p>{% endif %}
+    </section>
+  </div>
+  {% endif %}
 
-      {% set phase = {"approvals": "before", "running": "running", "closing": "closing"}.get(st.stage) %}
-      {% if phase %}
-      {% set others = st.phase(phase)|selectattr("applies")|selectattr("core")|selectattr("todo")|rejectattr("id", "equalto", st.next.id if st.next else "")|rejectattr("overdue")|rejectattr("due_soon")|list %}
-      {% if others %}
-      <section class="card">
-        <h2 class="card-title">{{ icon("list") }} Also open in this stage</h2>
-        {% for s in others %}{{ item_block(s, pr, cl, emails, view) }}{% endfor %}
-      </section>
-      {% endif %}
-      {% endif %}
+  <div class="ov-tiles">
+    <a class="card ov-tile" href="{{ url }}?view=documents">
+      <span class="ov-tile-head">{{ icon("file-text") }} Documents</span>
+      <strong class="ov-num">{{ n_linked }}<span>/{{ docs|length }}</span></strong>
+      <span class="meter"><span style="width: {{ (100 * n_linked / docs|length)|round|int if docs else 0 }}%"></span></span>
+      <span class="small muted">linked</span>
+    </a>
+    <a class="card ov-tile" href="{{ url }}?view=checklist">
+      <span class="ov-tile-head">{{ icon("list") }} Checklist</span>
+      <strong class="ov-num">{{ st.progress }}<span>%</span></strong>
+      <span class="meter"><span style="width: {{ st.progress }}%"></span></span>
+      <span class="small muted">assessed</span>
+    </a>
+    <a class="card ov-tile" href="{{ url }}/dmp">
+      <span class="ov-tile-head">{{ icon("notebook-pen") }} Data management plan</span>
+      <strong class="ov-num">{{ dp.answered }}<span>/{{ dp.total }}</span></strong>
+      <span class="meter"><span style="width: {{ dp.percent }}%"></span></span>
+      <span class="small muted">answered</span>
+    </a>
+    <a class="card ov-tile" href="{{ url }}?view=datasets">
+      <span class="ov-tile-head">{{ icon("database") }} Datasets</span>
+      <strong class="ov-num">{{ datasets|length }}</strong>
+      <span class="small muted">{{ datasets|map(attribute="title")|join(", ")|truncate(60) if datasets else "none linked yet" }}</span>
+    </a>
+  </div>
 
-      {% set folded = st.not_assessed|rejectattr("core")|list %}
-      {% if folded %}
-      <section class="card guide-hint">
-        {{ icon("list") }}
-        <div><strong>{{ folded|length }} more item{{ "s" if folded|length > 1 }} from the faculty checklist to confirm.</strong>
-          Most have a suggested answer: open the <a href="/p/{{ pr.id }}?view=checklist">checklist</a> and confirm them one by one. They appear in the export for the head of department.</div>
-      </section>
-      {% endif %}
+  <div class="ov-grid">
+    <section class="card prose">
+      <h2 class="card-title">{{ icon("info") }} About</h2>
+      {% if pr.summary %}{{ pr.summary|markdown }}{% else %}<p class="muted small">No summary yet. <a href="{{ url }}/edit">Add two or three sentences</a>: they also go into the email to the head of department and the data management plan.</p>{% endif %}
+      {% if pr.notes %}<h3 class="sub">Notes</h3>{{ pr.notes|markdown }}{% endif %}
+    </section>
+    <section class="card" id="people">
+      <h2 class="card-title">{{ icon("users") }} People</h2>
+      <ul class="people-list">
+        <li><span class="avatar avatar-sm">{{ initials(cat.person_name(pr.leader)) }}</span>{{ person_link(pr.leader) }} <span class="muted small">project leader</span></li>
+        {% for m in pr.members if m != pr.leader %}
+        <li><span class="avatar avatar-sm">{{ initials(cat.person_name(m)) }}</span>{{ person_link(m) }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
 
-      {% set later_phases = {"approvals": ["running", "closing"], "running": ["closing"]}.get(st.stage, []) %}
-      {% if later_phases %}
-      <section class="card">
-        <h2 class="card-title">{{ icon("calendar") }} Later</h2>
-        <ul class="later-list">
-          {% for ph in later_phases %}
-          {% for s in st.phase(ph)|selectattr("applies")|selectattr("core") %}
-          <li><span class="muted small">{{ checklist.PHASES[ph] }}</span> {{ s.item.title }} {{ due_chip(s) }}</li>
-          {% endfor %}
-          {% endfor %}
-        </ul>
-      </section>
-      {% endif %}
+  {% if not st.missing_answers %}
+  <details class="card answers-card">
+    <summary><strong>{{ icon("sliders-horizontal") }} Project type</strong> <span class="muted small">· {{ cl.routes[st.route].en }}. Change the start questions if something turns out differently.</span></summary>
+    <form method="post" action="{{ url }}/edit" data-encode class="questions">
+      <input type="hidden" name="_part" value="answers">
+      <input type="hidden" name="_base_sha" value="{{ cat.project_shas.get(pr.id) }}">
+      {{ questions_form(pr, cl, pr.answers) }}
+      <div class="form-actions"><button class="btn">{{ icon("save") }} Save answers</button></div>
+    </form>
+  </details>
+  {% endif %}
 
-      <details class="card answers-card">
-        <summary><strong>{{ icon("sliders-horizontal") }} Start questions</strong> <span class="muted small">· {{ cl.routes[st.route].en }}. Change the answers if something turns out differently.</span></summary>
-        <form method="post" action="/p/{{ pr.id }}/edit" data-encode class="questions">
-          <input type="hidden" name="_part" value="answers">
-          <input type="hidden" name="_base_sha" value="{{ cat.project_shas.get(pr.id) }}">
-          {{ questions_form(pr, cl, pr.answers) }}
-          <div class="form-actions"><button class="btn">{{ icon("save") }} Save answers</button></div>
-        </form>
-      </details>
+{# ======================= To do ======================= #}
+{% elif view == "todo" %}
+  <div class="pj-narrow">
+  {% if st.missing_answers %}
+    <section class="card guide-card">
+      <h2>First, a few questions</h2>
+      <p class="muted">Answer the start questions on the <a href="{{ url }}">Overview</a>: they decide which approvals you need.</p>
+    </section>
+  {% else %}
+    {% if st.next %}
+    <section class="guide-next">
+      <p class="eyebrow">{% if st.next.overdue %}Overdue{% else %}Next step{% endif %}</p>
+      {{ item_block(st.next, pr, cl, emails, view, mode="card", help_open=True) }}
+    </section>
+    {% endif %}
+    {% set rest = todo|rejectattr("id", "equalto", st.next.id if st.next else "")|list %}
+    {% if rest %}
+    <section class="card">
+      <h2 class="card-title">{{ icon("list") }} Also to do now</h2>
+      {% for s in rest %}{{ item_block(s, pr, cl, emails, view) }}{% endfor %}
+    </section>
+    {% elif not st.next %}
+    <section class="card guide-card"><h2>{{ icon("circle-check") }} Nothing to do right now</h2>
+      <p class="muted">Everything in this stage is done. The project channel gets a reminder when something is due.</p></section>
     {% endif %}
 
-  {% else %}
-    {# checklist view #}
-    {% for ph, title in checklist.PHASES.items() %}
-    {% set items = st.phase(ph) %}
-    {% set main = items|selectattr("applies")|selectattr("core")|list %}
-    {% set more = items|selectattr("applies")|rejectattr("core")|list %}
-    {% set gone = items|rejectattr("applies")|list %}
-    <section class="card ck-phase">
-      <h2 class="card-title">{{ title }}
-        <span class="small muted">{{ items|selectattr("applies")|selectattr("assessed")|list|length }} of {{ items|selectattr("applies")|list|length }} assessed</span></h2>
-      {% for s in main %}{{ item_block(s, pr, cl, emails, view) }}{% else %}<p class="muted small">Nothing in the main list for this phase.</p>{% endfor %}
-      {% if more %}
-      {% set open_more = more|rejectattr("assessed")|list|length %}
-      <details class="ck-more" {% if open_more and not main|selectattr("todo")|list %}open{% endif %}>
-        <summary>{{ more|length }} more item{{ "s" if more|length > 1 }} from the faculty checklist{% if open_more %} <span class="pill pill-warn">{{ open_more }} to confirm</span>{% endif %}</summary>
-        {% for s in more %}{{ item_block(s, pr, cl, emails, view) }}{% endfor %}
-      </details>
-      {% endif %}
-      {% if gone %}
-      <details class="ck-more">
-        <summary class="muted">{{ gone|length }} item{{ "s" if gone|length > 1 }} that no longer appl{{ "y" if gone|length > 1 else "ies" }} after changing the start questions</summary>
-        {% for s in gone %}{{ item_block(s, pr, cl, emails, view) }}{% endfor %}
-      </details>
-      {% endif %}
+    {% set folded = st.not_assessed|rejectattr("core")|list %}
+    {% if folded %}
+    <section class="card guide-hint">
+      {{ icon("list") }}
+      <div><strong>{{ folded|length }} more item{{ "s" if folded|length > 1 }} from the faculty checklist to confirm.</strong>
+        Most have a suggested answer: open the <a href="{{ url }}?view=checklist">checklist</a> and confirm them one by one. They appear in the export for the head of department.</div>
     </section>
-    {% endfor %}
+    {% endif %}
+
+    {% set later_phases = {"approvals": ["running", "closing"], "running": ["closing"]}.get(st.stage, []) %}
+    {% if later_phases %}
+    <section class="card">
+      <h2 class="card-title">{{ icon("calendar") }} Later</h2>
+      <ul class="later-list">
+        {% for ph in later_phases %}{% for s in st.phase(ph)|selectattr("applies")|selectattr("core") %}
+        <li><span class="muted small">{{ checklist.PHASES[ph] }}</span> {{ s.item.title }} {{ due_chip(s) }}</li>
+        {% endfor %}{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
   {% endif %}
   </div>
 
-  <aside class="ds-side">
-    <section class="card facts teams-card {% if not pr.teams %}is-missing{% endif %}">
-      <h2 class="card-title">{{ icon("users") }} Teams</h2>
-      {% if pr.teams %}
-      <p class="small muted">All documents and data of the project live here.</p>
-      <a class="btn btn-teams btn-block" href="{{ pr.teams }}" target="_blank" rel="noopener">{{ icon("external-link") }} Open in Teams</a>
-      {% else %}
-      <p class="small">No Teams linked yet. <a href="/p/{{ pr.id }}#item-teams">Set it up</a>: it's the home for all documents of the project.</p>
-      {% endif %}
-    </section>
+{# ======================= Checklist ======================= #}
+{% elif view == "checklist" %}
+  <div class="pj-narrow">
+  {% for ph, title in checklist.PHASES.items() %}
+  {% set items = st.phase(ph) %}
+  {% set main = items|selectattr("applies")|selectattr("core")|list %}
+  {% set more = items|selectattr("applies")|rejectattr("core")|list %}
+  {% set gone = items|rejectattr("applies")|list %}
+  <section class="card ck-phase">
+    <h2 class="card-title">{{ title }}
+      <span class="small muted">{{ items|selectattr("applies")|selectattr("assessed")|list|length }} of {{ items|selectattr("applies")|list|length }} assessed</span></h2>
+    {% for s in main %}{{ item_block(s, pr, cl, emails, view) }}{% else %}<p class="muted small">Nothing in the main list for this phase.</p>{% endfor %}
+    {% if more %}
+    {% set open_more = more|rejectattr("assessed")|list|length %}
+    <details class="ck-more">
+      <summary>{{ more|length }} more item{{ "s" if more|length > 1 }} from the faculty checklist{% if open_more %} <span class="pill pill-warn">{{ open_more }} to confirm</span>{% endif %}</summary>
+      {% for s in more %}{{ item_block(s, pr, cl, emails, view) }}{% endfor %}
+    </details>
+    {% endif %}
+    {% if gone %}
+    <details class="ck-more">
+      <summary class="muted">{{ gone|length }} item{{ "s" if gone|length > 1 }} that no longer appl{{ "y" if gone|length > 1 else "ies" }} after changing the start questions</summary>
+      {% for s in gone %}{{ item_block(s, pr, cl, emails, view) }}{% endfor %}
+    </details>
+    {% endif %}
+  </section>
+  {% endfor %}
+  </div>
 
-    {# Documents: every applicable item that takes a link (main list, or already linked), except Teams itself. #}
-    {% set docs = [] %}
-    {% for s in st.items if s.applies and "link" in s.item.fields and s.item.link_target != "teams" and s.state != "not_relevant"
-                            and (s.core or (s.data and s.data.link)) %}{% if docs.append(s) %}{% endif %}{% endfor %}
-    {% set n_linked = docs|selectattr("data")|selectattr("data.link")|list|length %}
-    <section class="card facts docs-card" id="documents">
-      <h2 class="card-title">{{ icon("file-text") }} Documents <span class="small muted">{{ n_linked }} of {{ docs|length }} linked</span></h2>
-      <ul class="doc-list">
+{# ======================= Documents ======================= #}
+{% elif view == "documents" %}
+  <section class="card">
+    <h2 class="card-title">{{ icon("file-text") }} Documents <span class="small muted">{{ n_linked }} of {{ docs|length }} linked</span></h2>
+    <p class="small muted">The documents live in Teams; here they are linked to the checklist. Click <em>Fill in</em> to paste the link to a document in its checklist item.</p>
+    <table class="doc-table">
+      <thead><tr><th>Document</th><th>Status</th><th>Date / reference</th><th></th></tr></thead>
+      <tbody>
+        <tr class="{{ 'is-linked' if pr.teams else 'is-missing' }}">
+          <td><span class="doc-mark">{% if pr.teams %}{{ icon("check") }}{% endif %}</span> <strong>Project Teams</strong></td>
+          <td>{% if pr.teams %}<a href="{{ pr.teams }}" target="_blank" rel="noopener">{{ icon("external-link") }} open</a>{% else %}<span class="muted">not set up</span>{% endif %}</td>
+          <td></td>
+          <td class="doc-act"><a class="btn btn-sm btn-ghost" href="{{ url }}?view=todo#item-teams">{{ "Change" if pr.teams else "Set up" }}</a></td>
+        </tr>
         {% for s in docs %}
         {% set linked = s.data and s.data.link %}
-        <li class="{{ 'is-linked' if linked else 'is-missing' }}">
-          <span class="doc-mark">{% if linked %}{{ icon("check") }}{% endif %}</span>
-          <div class="doc-body">
-            <a href="/p/{{ pr.id }}?view=checklist#item-{{ s.id }}" title="Go to the checklist item">{{ s.item.title }}</a>
-            <span class="small muted">
-              {% if linked %}<a href="{{ s.data.link }}" target="_blank" rel="noopener">{{ icon("external-link") }} open document</a>{% if s.data.date %} · {{ s.data.date|day }}{% endif %}
-              {% else %}not linked yet{% endif %}
-              {% if s.id == "dmp" and dmp_progress(pr).started %} · <a href="/p/{{ pr.id }}/dmp/export">plan in the app</a>{% endif %}
-            </span>
-          </div>
-        </li>
+        <tr class="{{ 'is-linked' if linked else 'is-missing' }}">
+          <td><span class="doc-mark">{% if linked %}{{ icon("check") }}{% endif %}</span> {{ s.item.title }}
+            {% if s.id == "dmp" %}<div class="small"><a href="{{ url }}/dmp">plan in the app ({{ dp.answered }}/{{ dp.total }})</a></div>{% endif %}</td>
+          <td>{% if linked %}<a href="{{ s.data.link }}" target="_blank" rel="noopener">{{ icon("external-link") }} open document</a>
+            {% else %}<span class="muted">not linked</span>{% endif %}
+            <div class="small muted">{{ checklist.STATES[s.state] }}</div></td>
+          <td class="small">{% if s.data and s.data.date %}{{ s.data.date|day }}{% endif %}{% if s.data and s.data.reference %}<div class="muted">{{ s.data.reference }}</div>{% endif %}</td>
+          <td class="doc-act"><a class="btn btn-sm {{ 'btn-ghost' if linked else '' }}" href="{{ url }}?view=checklist#item-{{ s.id }}">{{ "Edit" if linked else "Fill in" }}</a></td>
+        </tr>
         {% endfor %}
-      </ul>
-      <p class="small muted docs-hint">Click a name to fill it in on the checklist: paste the link to the document in Teams.</p>
-    </section>
+      </tbody>
+    </table>
+    <p class="small muted docs-hint">Items marked “not relevant” in the checklist are left out.</p>
+  </section>
 
-    <section class="card facts">
-      <h2 class="card-title">{{ icon("users") }} People</h2>
-      <dl>
-        <dt>Project leader</dt><dd>{{ person_link(pr.leader) }}</dd>
-        {% if pr.members %}
-        <dt>Members</dt>
-        <dd>{% for m in pr.members %}<span class="person"><span class="avatar avatar-sm">{{ cat.person_name(m).split()|map("first")|join("")|upper }}</span>{{ person_link(m) }}</span>{% endfor %}</dd>
-        {% endif %}
-        {% if pr.slack.channels %}
-        <dt>Slack</dt>
-        <dd>{% for ch in pr.slack.channels %}{% set u = slack_channel_url(ch, cat.site.slack_workspace) %}
-          {% if u %}<a href="{{ u }}" target="_blank" rel="noopener" class="mono">#{{ ch }}</a>{% else %}<span class="mono">#{{ ch }}</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</dd>
-        {% endif %}
-      </dl>
-    </section>
-
-    <section class="card facts">
-      <h2 class="card-title">{{ icon("calendar") }} Dates and approvals</h2>
-      <dl>
-        <dt>Period</dt><dd>{% if pr.period.start %}{{ pr.period.start }} – {{ pr.period.end or "?" }}{% else %}<a href="/p/{{ pr.id }}/edit">add</a>{% endif %}</dd>
-        {% for name, ref in st.refs() %}<dt>{{ name }}</dt><dd>{{ ref }}</dd>{% endfor %}
-        {% if pr.linking_key_delete_by %}<dt>Delete linking key by</dt><dd>{{ pr.linking_key_delete_by|day }}</dd>
-        {% elif pr.answers.get("personal_data") == "yes" %}<dt>Delete linking key by</dt><dd><a href="/p/{{ pr.id }}/edit">add the date</a></dd>{% endif %}
-      </dl>
-    </section>
-
-    <section class="card facts" id="datasets">
-      <h2 class="card-title">{{ icon("database") }} Datasets</h2>
-      {% if datasets %}
-      <ul class="plain-list ds-linked">
-        {% for d in datasets %}
-        <li>{{ icon("database") }} <a href="/d/{{ d.id }}">{{ d.title }}</a> {{ status_badge(d.status) }}
-          <form method="post" action="/p/{{ pr.id }}/datasets/{{ d.id }}/unlink" class="inline-form"
-                data-confirm="Unlink “{{ d.title }}” from this project? The dataset stays in the catalog.">
-            <button class="icon-btn icon-btn-sm" title="Unlink from this project" aria-label="Unlink {{ d.title }}">{{ icon("x") }}</button>
-          </form>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="small muted">None yet. Link the datasets collected in this project, or describe a new one.</p>
-      {% endif %}
-      <div class="btn-row">
-        <a class="btn btn-sm" href="/new/wizard?project={{ pr.id }}">{{ icon("plus") }} New dataset</a>
-      </div>
-      {% set others = cat.datasets.values()|rejectattr("project", "equalto", pr.id)|rejectattr("status", "equalto", "retired")|sort(attribute="id", reverse=True)|list %}
-      {% if others %}
-      <details class="ds-pick">
-        <summary class="small">{{ icon("link") }} Link existing datasets</summary>
-        <form method="post" action="/p/{{ pr.id }}/datasets" data-encode>
-          <input type="search" class="ds-pick-filter" placeholder="Filter…" aria-label="Filter datasets" data-ds-filter>
-          <div class="ds-pick-list">
-            {% for d in others %}
-            <label class="ds-pick-opt" data-ds-opt="{{ (d.title ~ ' ' ~ d.id)|lower }}">
-              <input type="checkbox" name="dataset" value="{{ d.id }}">
-              <span>{{ d.title }} <span class="mono muted small">{{ d.id }}</span>
-                {% if d.project and d.project in cat.projects %}<span class="small warn-text">· now in “{{ cat.projects[d.project].title }}”</span>{% endif %}</span>
-            </label>
-            {% endfor %}
-          </div>
-          <button class="btn btn-sm btn-primary">{{ icon("link") }} Link selected</button>
+{# ======================= Datasets ======================= #}
+{% elif view == "datasets" %}
+  <section class="card" id="datasets">
+    <h2 class="card-title">{{ icon("database") }} Datasets <span class="small muted">collected in this project</span>
+      <a class="btn btn-sm card-title-btn" href="/new/wizard?project={{ pr.id }}">{{ icon("plus") }} New dataset</a></h2>
+    {% if datasets %}
+    <ul class="ds-linked-list">
+      {% for d in datasets %}
+      <li>
+        <div class="ds-linked-main">
+          <a href="/d/{{ d.id }}"><strong>{{ d.title }}</strong></a> {{ status_badge(d.status) }}
+          <div class="small muted"><span class="mono">{{ d.id }}</span>{% for m in d.content.modalities %}{{ " · " if loop.first else ", " }}{{ cat.modality_label(m) }}{% endfor %}{% if d.content.n_participants is not none %} · {{ d.content.n_participants }} participants{% endif %}</div>
+        </div>
+        <form method="post" action="{{ url }}/datasets/{{ d.id }}/unlink" data-confirm="Unlink “{{ d.title }}” from this project? The dataset stays in the catalog.">
+          <button class="btn btn-sm btn-ghost" title="Unlink from this project">{{ icon("x") }} Unlink</button>
         </form>
-      </details>
-      {% endif %}
-    </section>
-
-    {% set dp = dmp_progress(pr) %}
-    <section class="card facts dmp-card">
-      <h2 class="card-title">{{ icon("notebook-pen") }} Data management plan</h2>
-      <p class="small muted">{% if dp.started %}{{ dp.answered }} of {{ dp.total }} questions answered.{% else %}UiT's template, with the lab's usual answers to start from.{% endif %}</p>
-      <span class="meter"><span style="width: {{ dp.percent }}%"></span></span>
-      <div class="btn-row">
-        <a class="btn btn-sm {% if not dp.started %}btn-primary{% endif %}" href="/p/{{ pr.id }}/dmp">{{ icon("pencil") }} {{ "Open" if dp.started else "Start the plan" }}</a>
-        {% if dp.started %}<a class="btn btn-sm" href="/p/{{ pr.id }}/dmp/export">{{ icon("file-text") }} Export / PDF</a>{% endif %}
-      </div>
-    </section>
-
-    <section class="card facts">
-      <h2 class="card-title">{{ icon("file-text") }} For the head of department</h2>
-      <p class="small muted">The faculty checklist with all items, dates and links, ready to print or save as PDF.</p>
-      <div class="btn-row">
-        <a class="btn btn-sm" href="/p/{{ pr.id }}/export?lang=no">Norsk</a>
-        <a class="btn btn-sm" href="/p/{{ pr.id }}/export?lang=en">English</a>
-      </div>
-    </section>
-
-    {% if pr.summary %}
-    <section class="card prose">
-      <h2 class="card-title">{{ icon("file-text") }} About</h2>
-      {{ pr.summary|markdown }}
-    </section>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">None yet. Link the datasets collected in this project, or describe a new one.</p>
     {% endif %}
-    {% if pr.notes %}
-    <section class="card prose">
-      <h2 class="card-title">{{ icon("sticky-note") }} Notes</h2>
-      {{ pr.notes|markdown }}
-    </section>
+    {% set others = cat.datasets.values()|rejectattr("project", "equalto", pr.id)|rejectattr("status", "equalto", "retired")|sort(attribute="id", reverse=True)|list %}
+    {% if others %}
+    <details class="ds-pick" {% if not datasets %}open{% endif %}>
+      <summary>{{ icon("link") }} Link existing datasets</summary>
+      <form method="post" action="{{ url }}/datasets" data-encode>
+        <input type="search" class="ds-pick-filter" placeholder="Filter…" aria-label="Filter datasets" data-ds-filter>
+        <div class="ds-pick-list">
+          {% for d in others %}
+          <label class="ds-pick-opt" data-ds-opt="{{ (d.title ~ ' ' ~ d.id)|lower }}">
+            <input type="checkbox" name="dataset" value="{{ d.id }}">
+            <span>{{ d.title }} <span class="mono muted small">{{ d.id }}</span>
+              {% if d.project and d.project in cat.projects %}<span class="small warn-text">· now in “{{ cat.projects[d.project].title }}”</span>{% endif %}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <div><button class="btn btn-sm btn-primary">{{ icon("link") }} Link selected</button></div>
+      </form>
+    </details>
     {% endif %}
-  </aside>
+  </section>
+{% endif %}
 </div>
 {% endblock %}

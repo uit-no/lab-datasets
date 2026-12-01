@@ -340,6 +340,19 @@ class ProjectStatus:
         live = [s for s in self.items if s.applies]
         return round(100 * sum(s.assessed for s in live) / len(live)) if live else 0
 
+    def documents(self) -> list[ItemStatus]:
+        """Documents the project needs: applicable items that take a link (main list, or already linked),
+        except Teams itself and items marked not relevant."""
+        return [s for s in self.items if s.applies and "link" in s.item.fields and s.item.link_target != "teams"
+                and s.state != "not_relevant" and (s.core or (s.data and s.data.link))]
+
+    @property
+    def todo_now(self) -> list[ItemStatus]:
+        """Main-list items still to do in the current stage, plus anything overdue or due soon."""
+        phase = {"approvals": "before", "running": "running", "closing": "closing"}.get(self.stage)
+        out = [s for s in self.items if s.applies and s.core and s.item.phase == phase and s.todo]
+        return out + [s for s in self.attention if s not in out]
+
     def refs(self) -> list[tuple[str, str]]:
         """Reference numbers of approvals (REK, IPS-REC, Sikt, …) for dataset pages."""
         names = {"rek_apply": "REK", "rek_assessment": "REK (assessment)", "ips_rec": "IPS-REC", "sikt": "Sikt", "dpu": "DPU"}

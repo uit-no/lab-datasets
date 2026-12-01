@@ -534,6 +534,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return str(form.get("yaml") or "")
 
     # --- projects --------------------------------------------------------
+    PROJECT_VIEWS = ("overview", "todo", "checklist", "documents", "datasets")
+
     def get_project(project_id: str) -> Project:
         pr = cat.projects.get(project_id)
         if pr is None:
@@ -570,7 +572,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             res = cat.save_project(data, current_user(request), create=True)
         except StoreError as e:
             return project_form(request, "new", data, e.errors, str(e), status_code=422)
-        return redirect(f"/p/{res.project.id}", "Project created. The guide below takes you through the next steps.")
+        return redirect(f"/p/{res.project.id}", "Project created. The overview shows the next step.")
 
     @app.get("/p/{project_id}.yaml")
     def project_yaml(project_id: str):
@@ -579,9 +581,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                  headers={"Content-Disposition": f'attachment; filename="{project_id}.yaml"'})
 
     @app.get("/p/{project_id}", response_class=HTMLResponse)
-    def project_page(request: Request, project_id: str, view: str = "guide"):
+    def project_page(request: Request, project_id: str, view: str = "overview"):
         pr = get_project(project_id)
-        view = view if view in ("guide", "checklist") else "guide"
+        view = {"guide": "todo"}.get(view, view)  # old links
+        view = view if view in PROJECT_VIEWS else "overview"
         hist = cat.git.log(cat.project_path(pr.id), limit=1)
         return render(request, "project.html", pr=pr, st=project_status(pr), view=view, cl=checklist.load(),
                       datasets=cat.datasets_of(pr.id), last=hist[0] if hist else None,
@@ -662,8 +665,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             values["state"] = st.suggestion.state
             if not values.get("note"):
                 values["note"] = st.suggestion.reason
-        view = form.get("_view") or "guide"
-        back = f"/p/{pr.id}" + ("?view=checklist" if view == "checklist" else "") + f"#item-{item_id}"
+        view = form.get("_view") if form.get("_view") in ("todo", "checklist") else "todo"
+        back = f"/p/{pr.id}?view={view}#item-{item_id}"
         try:
             cat.set_item(pr.id, item_id, values, current_user(request))
         except StoreError as e:
@@ -682,12 +685,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         form = await read_form(request)
         ids = [x for x in form.getlist("dataset") if x]
         if not ids:
-            return redirect(f"/p/{pr.id}#datasets", "Pick at least one dataset.")
+            return redirect(f"/p/{pr.id}?view=datasets", "Pick at least one dataset.")
         try:
             cat.set_datasets_project(ids, pr.id, current_user(request))
         except StoreError as e:
-            return redirect(f"/p/{pr.id}#datasets", str(e))
-        return redirect(f"/p/{pr.id}#datasets", f"Linked {len(ids)} dataset{'s' if len(ids) > 1 else ''} to this project.")
+            return redirect(f"/p/{pr.id}?view=datasets", str(e))
+        return redirect(f"/p/{pr.id}?view=datasets", f"Linked {len(ids)} dataset{'s' if len(ids) > 1 else ''} to this project.")
 
     @app.post("/p/{project_id}/datasets/{dataset_id}/unlink")
     def project_unlink_dataset(request: Request, project_id: str, dataset_id: str):
@@ -695,7 +698,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if get_ds(dataset_id).project != pr.id:
             raise HTTPException(400)
         cat.set_datasets_project([dataset_id], None, current_user(request))
-        return redirect(f"/p/{pr.id}#datasets", "Dataset unlinked. It is kept in the catalog.")
+        return redirect(f"/p/{pr.id}?view=datasets", "Dataset unlinked. It is kept in the catalog.")
 
     @app.post("/p/{project_id}/upgrade")
     def project_upgrade(request: Request, project_id: str):

@@ -42,8 +42,8 @@ def test_create_answer_and_tick(client, repo):
     # reset removes the entry
     client.post(f"{url}/items/rek_apply", data={"state": "open", "note": ""})
     assert "rek_apply" not in client.app.state.cat.projects["2027-pupil-tms"].items
-    for view in ("", "?view=checklist"):
-        assert client.get(url + view).status_code == 200
+    for view in ("", "?view=todo", "?view=checklist", "?view=documents", "?view=datasets", "?view=guide"):
+        assert client.get(url + view).status_code == 200, view
     for sub in ("/history", "/export?lang=no", "/export?lang=en", "/edit", ".yaml"):
         assert client.get(url + sub).status_code == 200, sub
     export = client.get(f"{url}/export?lang=no").text
@@ -74,7 +74,7 @@ def test_dataset_links_to_project(client):
                                   "project": "2027-pupil-tms"})
     assert r.status_code == 303
     assert "Pupil and TMS" in client.get("/d/2020-test-study").text
-    assert "Test study" in client.get("/p/2027-pupil-tms").text
+    assert "Test study" in client.get("/p/2027-pupil-tms?view=datasets").text
     r = client.post("/new", data={"_mode": "quick", "title": "Other", "id": "2020-other", "contact": "matthias", "project": "2027-nope"})
     assert r.status_code == 422
 
@@ -117,20 +117,21 @@ def test_form_and_documents(client):
     assert page.index("Start questions") < page.index("Delete linking key by") and "data-month-btn" in page
     url = create(client, **{"answers.personal_data": "no", "answers.health_research": "no", "answers.registry_only": "no"})
     assert 'data-linking-key disabled' in client.get(f"{url}/edit").text
-    page = client.get(url).text
+    page = client.get(f"{url}?view=documents").text
     assert f'href="{url}?view=checklist#item-ips_rec"' in page and "0 of" in page
     client.post(f"{url}/items/ips_rec", data={"state": "done", "date": "2027-02-14", "link": "https://uitno.sharepoint.com/ips"})
-    page = client.get(url).text
+    page = client.get(f"{url}?view=documents").text
     assert 'href="https://uitno.sharepoint.com/ips"' in page and "1 of" in page
+    assert ">1/" in client.get(url).text  # count on the Documents tab
     client.post(f"{url}/items/protocol", data={"state": "not_relevant"})
-    assert "#item-protocol" not in client.get(url).text
+    assert "#item-protocol" not in client.get(f"{url}?view=documents").text
 
 
 def test_link_datasets_from_project(client):
     url = create(client)
     for i in (1, 2, 3):
         client.post("/new", data={"_mode": "quick", **minimal(id=f"2020-study-{i}", title=f"Study {i}")})
-    page = client.get(url).text
+    page = client.get(f"{url}?view=datasets").text
     assert "Link existing datasets" in page and f"/new/wizard?project=2027-pupil-tms" in page
     r = client.post(f"{url}/datasets", data={"dataset": ["2020-study-1", "2020-study-2"]})
     assert r.status_code == 303
