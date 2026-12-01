@@ -177,7 +177,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "is_admin": is_admin(request),
                 "user_picture": request.session.get("picture") if settings.auth_enabled else None,
                 "flash": unquote(flash) if flash else None,
-                "open_todo_count": sum(len(d.open_todos) for d in cat.datasets.values() if d.status != "retired"),
+                "open_todo_count": sum(len(d.open_todos) for d in cat.datasets.values() if d.status != "retired")
+                + sum(len(st.todo_now) for _, st in active_projects()),
                 **ctx,
             },
             status_code=status_code,
@@ -290,8 +291,38 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "updated": last.date if last else None,
         }
 
+    def active_projects() -> list[tuple[Project, checklist.ProjectStatus]]:
+        out = []
+        for pr in sorted(cat.projects.values(), key=lambda p: p.id, reverse=True):
+            if not pr.retired:
+                out.append((pr, project_status(pr)))
+        return out
+
+    def is_member(pr: Project, pid: str) -> bool:
+        return pid == pr.leader or pid in pr.members
+
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request):
+        if request.query_params:  # old links to the dataset catalog, e.g. /?tag=pilot
+            return RedirectResponse(f"/datasets?{request.url.query}", status_code=301)
+        user = current_user(request)
+        projects_all = active_projects()
+        mine = [(pr, st) for pr, st in projects_all if user and is_member(pr, user.id)]
+        my_ds = [d for d in cat.datasets.values() if d.status != "retired" and user and user.id in (d.contact, *d.contributors)]
+        my_ds.sort(key=lambda d: d.id, reverse=True)
+        # to-dos: next steps in my projects, and dataset to-dos assigned to me
+        project_todos = [(pr, s) for pr, st in mine for s in st.todo_now]
+        ds_todos = [(d, i, t) for d in cat.datasets.values() if d.status != "retired"
+                    for i, t in enumerate(d.todos) if not t.done and user and t.assignee == user.id]
+        ids = {pr.id for pr, _ in mine} | {d.id for d in my_ds}
+        recent = cat.recent(150)
+        mine_recent = [(c, x) for c, x in recent if set(x) & ids][:8] or recent[:8]
+        return render(request, "home.html", mine=mine, projects_all=projects_all, my_ds=my_ds,
+                      project_todos=project_todos, ds_todos=ds_todos, recent=mine_recent,
+                      own_recent=bool([1 for c, x in recent if set(x) & ids]))
+
+    @app.get("/datasets", response_class=HTMLResponse)
+    def datasets_page(request: Request):
         last = cat.last_changes()
         index = [index_entry(ds, last.get(ds.id)) for ds in cat.datasets.values()]
         meta = {
@@ -302,6 +333,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "locationKinds": LOCATION_KINDS,
         }
         return render(request, "catalog.html", index=index, meta=meta)
+
+    @app.get("/search", response_class=HTMLResponse)
+    def search(request: Request, q: str = ""):
+        words = [w for w in re.findall(r"\w+", q.lower()) if w]
+
+        def hit(text: str) -> bool:
+            text = text.lower()
+            return bool(words) and all(w in text for w in words)
+
+        projects = [pr for pr in cat.projects.values() if hit(" ".join([
+            pr.id, pr.title, pr.summary or "", pr.notes or "", *[cat.person_name(m) for m in [pr.leader, *pr.members]]]))]
+        datasets = [d for d in cat.datasets.values() if hit(" ".join([
+            d.id, d.title, d.summary or "", d.content.paradigm or "", d.content.population or "", " ".join(d.content.tags),
+            " ".join(cat.modality_label(m) for m in d.content.modalities),
+            *[cat.person_name(x) for x in [d.contact, *d.contributors]]]))]
+        projects.sort(key=lambda p: p.id, reverse=True)
+        datasets.sort(key=lambda d: d.id, reverse=True)
+        return render(request, "search.html", q=q, projects=projects, datasets=datasets)
 
     # --- dataset pages ---------------------------------------------------
     @app.get("/d/{dataset_id}.yaml")
@@ -373,13 +422,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ]
             if items:
                 groups.append((ds, items))
-        assignees: dict[str, int] = {}
+        # projects: what is to do now in every project (for a person: the projects they are in)
+        project_groups = [(pr, st) for pr, st in active_projects() if st.todo_now
+                          and (not person or (person != "nobody" and is_member(pr, person)))]
+        counts: dict[str, int] = {}
         for ds in cat.datasets.values():
             if ds.status != "retired":
                 for t in ds.open_todos:
                     key = t.assignee or "nobody"
-                    assignees[key] = assignees.get(key, 0) + 1
-        return render(request, "todos.html", groups=groups, person=person, show_done=done, assignees=assignees)
+                    counts[key] = counts.get(key, 0) + 1
+        for pr, st in active_projects():
+            for pid in {pr.leader, *pr.members}:
+                counts[pid] = counts.get(pid, 0) + len(st.todo_now)
+        counts = {k: v for k, v in counts.items() if v}
+        return render(request, "todos.html", groups=groups, project_groups=project_groups, person=person,
+                      show_done=done, assignees=counts,
+                      total=sum(len(d.open_todos) for d in cat.datasets.values() if d.status != "retired")
+                      + sum(len(st.todo_now) for _, st in active_projects()))
 
     # --- editing ---------------------------------------------------------
     def form_page(request, mode, values, errors=None, message=None, base_sha=None, status_code=200, ds=None):
@@ -801,8 +860,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             for q in {d.contact, *d.contributors} - {p.id}:
                 collaborators[q] = collaborators.get(q, 0) + 1
         top = sorted(collaborators.items(), key=lambda kv: (-kv[1], cat.person_name(kv[0])))[:8]
+        projects = [(pr, st) for pr, st in active_projects() if is_member(pr, p.id)]
         return render(
-            request, "profile.html", p=p, contact=contact, contributor=contributor, todo_groups=todo_groups,
+            request, "profile.html", p=p, contact=contact, contributor=contributor, todo_groups=todo_groups, projects=projects,
             unassigned=unassigned, edits=edits, collaborators=top,
             n_todos=sum(len(items) for _, items in todo_groups),
         )

@@ -18,12 +18,14 @@
 
 <div class="about-grid">
   <section class="card">
-    <h2 class="card-title">{{ icon("database") }} What this catalog is</h2>
-    <p>A list of every dataset the group has collected: what it contains, who to ask, where the data and its backups are stored
-       (Teams, the lab server, OSF, …), the ethics approvals behind it, and the papers, preprints and code that belong to it.
-       It currently lists <strong>{{ n_datasets }}</strong> dataset{{ "s" if n_datasets != 1 }}.</p>
+    <h2 class="card-title">{{ icon("database") }} What this is</h2>
+    <p><strong>Projects:</strong> the group's studies with their approvals. A guide and checklist take you through
+       IPS-REC or REK, Sikt and the head of department, with the data management plan, the documents in Teams and reminders in Slack.</p>
+    <p><strong>Datasets:</strong> every dataset the group has collected: what it contains, who to ask, where the data and its backups
+       are stored (Teams, the lab server, OSF, …), and the papers, preprints and code that belong to it.
+       There are <strong>{{ n_datasets }}</strong> dataset{{ "s" if n_datasets != 1 }} and <strong>{{ cat.projects|length }}</strong> project{{ "s" if cat.projects|length != 1 }} so far.</p>
     <ul class="check-list">
-      <li>{{ icon("check") }} <span><strong>Metadata and links only.</strong> The data itself stays where it is.</span></li>
+      <li>{{ icon("check") }} <span><strong>Metadata and links only.</strong> Documents and data stay in Teams and the archives.</span></li>
       <li>{{ icon("check") }} <span><strong>No personal data.</strong> Never enter participant names or other identifying information.</span></li>
       <li>{{ icon("check") }} <span><strong>Everyone can edit.</strong> Every change is saved with who made it and can be undone from the dataset's history.</span></li>
       {% if data_repo %}<li>{{ icon("check") }} <span><strong>Plain files.</strong> The catalog is stored as YAML files in

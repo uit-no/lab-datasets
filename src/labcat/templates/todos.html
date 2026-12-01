@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, status_badge, todo_item, person_link with context %}
+{% from "_project_macros.html" import stage_badge, due_chip with context %}
 {% block title %}To-dos{% endblock %}
 {% block content %}
 <div class="form-head">
   <h1>To-dos</h1>
-  <p class="lead">What still needs doing, across all datasets. Tick a box when it's done; add new to-dos via <em>Edit</em> on a dataset.</p>
+  <p class="lead">What still needs doing: the current steps of every project, and the to-dos of the datasets. Filter by person to see the projects they are part of and the to-dos assigned to them.</p>
 </div>
 
-{% set total = assignees.values()|sum %}
 <div class="todo-filters">
   <a class="filter-chip" href="/todos{{ '?done=1' if show_done }}" {% if not person %}aria-current="true"{% endif %}>Everyone <span>{{ total }}</span></a>
   {% for pid, n in assignees|dictsort if pid != "nobody" %}
@@ -20,7 +20,26 @@
   <a class="small" href="/todos?{{ 'person=' ~ person ~ '&' if person }}{{ '' if show_done else 'done=1' }}">{{ "Hide done" if show_done else "Show done too" }}</a>
 </div>
 
+{% if project_groups %}
+<h2 class="todo-section">{{ icon("flask-conical") }} Projects</h2>
+<div class="todo-groups">
+  {% for pr, st in project_groups %}
+  <section class="card todo-group">
+    <h2 class="todo-group-title"><a href="/p/{{ pr.id }}?view=todo">{{ pr.title }}</a> {{ stage_badge(st.stage) }}</h2>
+    <p class="small muted todo-group-meta"><span class="mono">{{ pr.id }}</span> · Leader: {{ person_link(pr.leader) }}</p>
+    <ul class="home-todos">
+      {% for s in st.todo_now %}
+      <li><span class="ht-kind">{{ icon("circle-check") }}</span>
+        <div><a href="/p/{{ pr.id }}?view=todo#item-{{ s.id }}">{{ s.item.title }}</a> {{ due_chip(s) }}</div></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+
 {% if groups %}
+<h2 class="todo-section">{{ icon("database") }} Datasets</h2>
 <div class="todo-groups">
   {% for ds, items in groups %}
   <section class="card todo-group">
@@ -35,11 +54,11 @@
   </section>
   {% endfor %}
 </div>
-{% else %}
+{% elif not project_groups %}
 <section class="card empty-todos">
   {{ icon("circle-check") }}
   <p><strong>Nothing to do{% if person %} here{% endif %}.</strong><br>
-  <span class="muted">{% if person %}<a href="/todos">See everyone's to-dos</a>{% else %}Add to-dos via <em>Edit</em> on a dataset.{% endif %}</span></p>
+  <span class="muted">{% if person %}<a href="/todos">See everyone's to-dos</a>{% else %}Project steps come from the checklist; dataset to-dos are added via <em>Edit</em> on a dataset.{% endif %}</span></p>
 </section>
 {% endif %}
 {% endblock %}

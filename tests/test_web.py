@@ -1,6 +1,6 @@
 from conftest import minimal
 
-PAGES = ["/", "/new", "/new/wizard", "/new/quick", "/new/import", "/people", "/changes", "/export.csv"]
+PAGES = ["/", "/datasets", "/search?q=x", "/todos", "/new", "/new/wizard", "/new/quick", "/new/import", "/people", "/changes", "/export.csv"]
 
 
 def test_pages_render_empty(client):
@@ -116,10 +116,10 @@ def test_todos(client, repo):
     assert client.post("/new", data=form).status_code == 303
     page = client.get("/d/2024-todo-study").text
     assert "Make a backup copy on Teams" in page and 'action="/d/2024-todo-study/todos/0"' in page
-    assert '"todos": 1' in client.get("/").text
+    assert '"todos": 1' in client.get("/datasets").text
     assert client.post("/d/2024-todo-study/todos/0", data={"done": "true"}).status_code == 303
     assert "done: true" in (repo / "datasets/2024-todo-study.yaml").read_text()
-    assert '"todos": 0' in client.get("/").text
+    assert '"todos": 0' in client.get("/datasets").text
     assert client.post("/d/2024-todo-study/todos/5", data={"done": "true"}).status_code == 404
     bad = client.post("/new", data=form | {"_mode": "wizard", "id": "2024-todo-two", "todos.0.assignee": "ghost"})
     assert bad.status_code == 422 and "unknown person &#39;ghost&#39;" in bad.text

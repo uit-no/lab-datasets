@@ -17,7 +17,7 @@
           <div class="small muted"><span class="mono">{{ p.id }}</span>{% if p.email %} · {{ p.email }}{% endif %}</div>
         </div>
         <span class="spacer"></span>
-        {% if counts.get(p.id) %}<a class="small" href="/?person={{ p.id }}">{{ counts[p.id] }} dataset{{ "s" if counts[p.id] != 1 }}</a>{% endif %}
+        {% if counts.get(p.id) %}<a class="small" href="/datasets?person={{ p.id }}">{{ counts[p.id] }} dataset{{ "s" if counts[p.id] != 1 }}</a>{% endif %}
       </li>
       {% endfor %}
     </ul>

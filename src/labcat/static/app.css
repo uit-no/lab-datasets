@@ -1048,3 +1048,34 @@ a.avatar:hover { text-decoration: none; filter: brightness(0.97); }
 .ds-linked-list { list-style: none; margin: 0 0 8px; padding: 0; }
 .ds-linked-list li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .ds-linked-main { display: grid; gap: 2px; min-width: 0; }
+
+/* ---------- home ---------- */
+.home-hero { display: grid; gap: 16px; align-items: end; margin: 28px 0 20px; }
+@media (min-width: 900px) { .home-hero { grid-template-columns: 1fr minmax(320px, 460px); } }
+.home-hero h1 { margin-bottom: 4px; }
+.home-hero .lead { margin: 0; }
+.home-grid { display: grid; gap: 16px; align-items: start; margin-bottom: 32px; }
+@media (min-width: 960px) { .home-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+.home-main, .home-side { display: grid; gap: 16px; min-width: 0; }
+.home-main > .card + .card, .home-side > .card + .card, .home-grid > .card + .card { margin-top: 0; }
+.home-projects { list-style: none; margin: 0; padding: 0; }
+.home-projects li { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border); }
+.home-projects li:first-child { border-top: 0; padding-top: 0; }
+.home-projects li.has-overdue { box-shadow: inset 3px 0 0 var(--danger); padding-left: 10px; }
+.hp-main { display: grid; gap: 4px; min-width: 0; }
+.hp-title { font-weight: 650; font-size: 1.02rem; }
+.hp-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.hp-meta a { display: inline-flex; gap: 4px; align-items: center; }
+.hp-side { display: grid; gap: 2px; justify-items: end; white-space: nowrap; }
+.hp-side span { display: inline-flex; gap: 4px; align-items: center; }
+.home-todos { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.home-todos li { display: flex; gap: 10px; align-items: flex-start; }
+.ht-kind { color: var(--text-3); margin-top: 1px; }
+.home-ds li { display: flex; align-items: center; gap: 6px; }
+.menu-hint { display: block; font-size: 0.78rem; color: var(--text-3); margin-left: auto; padding-left: 12px; }
+.new-menu > summary { list-style: none; }
+.new-menu > summary::-webkit-details-marker { display: none; }
+.new-menu .menu-pop { right: 0; left: auto; min-width: 280px; }
+.new-menu .menu-pop a { display: flex; align-items: center; gap: 8px; }
+.todo-section { display: flex; gap: 8px; align-items: center; font-size: 1.05rem; margin: 24px 0 10px; color: var(--text-2); }
+.search-list li { display: block; padding: 6px 0; }

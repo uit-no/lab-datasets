@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, status_badge with context %}
+{% from "_project_macros.html" import stage_badge with context %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<section class="home-hero">
+  <div><h1>Search</h1></div>
+  <form class="search" action="/search" method="get" role="search">
+    {{ icon("search") }}
+    <input id="q" name="q" type="search" value="{{ q }}" placeholder="Search projects and datasets…" autocomplete="off" autofocus>
+  </form>
+</section>
+{% if q %}
+<div class="home-grid">
+  <section class="card">
+    <h2 class="card-title">{{ icon("flask-conical") }} Projects <span class="small muted">{{ projects|length }}</span></h2>
+    {% if projects %}
+    <ul class="plain-list search-list">
+      {% for pr in projects %}{% set st = project_status(pr) %}
+      <li><a href="/p/{{ pr.id }}"><strong>{{ pr.title }}</strong></a> {{ stage_badge(st.stage) }}
+        <div class="small muted">{{ cat.person_name(pr.leader) }}{% if pr.summary %} · {{ pr.summary|truncate(120) }}{% endif %}</div></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted empty-line">No projects match.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2 class="card-title">{{ icon("database") }} Datasets <span class="small muted">{{ datasets|length }}</span>
+      <a class="card-title-link small" href="/datasets">Search with filters</a></h2>
+    {% if datasets %}
+    <ul class="plain-list search-list">
+      {% for d in datasets %}
+      <li><a href="/d/{{ d.id }}"><strong>{{ d.title }}</strong></a> {{ status_badge(d.status) }}
+        <div class="small muted">{{ cat.person_name(d.contact) }}{% if d.summary %} · {{ d.summary|truncate(120) }}{% endif %}</div></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted empty-line">No datasets match.</p>{% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

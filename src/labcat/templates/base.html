@@ -30,15 +30,20 @@
       {% if user %}
       <nav class="mainnav" aria-label="Main">
         {% set path = request.url.path %}
-        <a href="/" {% if path == "/" or path.startswith("/d/") %}aria-current="page"{% endif %}>{{ icon("layout-grid") }}<span>Catalog</span></a>
+        <a href="/" {% if path == "/" or path == "/search" %}aria-current="page"{% endif %}>{{ icon("house") }}<span>Home</span></a>
         <a href="/projects" {% if path.startswith("/projects") or path.startswith("/p/") %}aria-current="page"{% endif %}>{{ icon("flask-conical") }}<span>Projects</span></a>
+        <a href="/datasets" {% if path == "/datasets" or path.startswith("/d/") %}aria-current="page"{% endif %}>{{ icon("database") }}<span>Datasets</span></a>
         <a href="/todos" {% if path == "/todos" %}aria-current="page"{% endif %}>{{ icon("circle-check") }}<span>To-dos</span>{% if open_todo_count %}<span class="nav-count" title="{{ open_todo_count }} open to-dos">{{ open_todo_count }}</span>{% endif %}</a>
-        <a href="/changes" {% if path == "/changes" %}aria-current="page"{% endif %}>{{ icon("history") }}<span>Recent changes</span></a>
-        <a href="/people" {% if path == "/people" %}aria-current="page"{% endif %}>{{ icon("users") }}<span>People</span></a>
-        <a href="/about" {% if path == "/about" %}aria-current="page"{% endif %}>{{ icon("info") }}<span>About</span></a>
+        <a href="/people" {% if path.startswith("/people") %}aria-current="page"{% endif %}>{{ icon("users") }}<span>People</span></a>
       </nav>
       <div class="topbar-actions">
-        <a class="btn btn-primary btn-new" href="/new">{{ icon("plus") }}<span>New dataset</span></a>
+        <details class="menu new-menu">
+          <summary class="btn btn-primary btn-new">{{ icon("plus") }}<span>New</span></summary>
+          <div class="menu-pop">
+            <a href="/projects/new">{{ icon("flask-conical") }} Project <span class="menu-hint">a study with its approvals</span></a>
+            <a href="/new">{{ icon("database") }} Dataset <span class="menu-hint">data that was collected</span></a>
+          </div>
+        </details>
         <button class="icon-btn" type="button" id="theme-toggle" title="Switch light / dark theme" aria-label="Switch light / dark theme">
           <span class="when-light">{{ icon("moon") }}</span><span class="when-dark">{{ icon("sun") }}</span>
         </button>
@@ -52,6 +57,8 @@
             <div class="menu-who"><strong>{{ user.name }}</strong><span class="small muted mono">{{ user.id }}{% if is_admin %} · admin{% endif %}</span></div>
             <a href="/people/{{ user.id }}">{{ icon("user") }} My profile</a>
             <a href="/people/{{ user.id }}#todos">{{ icon("circle-check") }} My to-dos</a>
+            <a href="/changes">{{ icon("history") }} Recent changes</a>
+            <a href="/about">{{ icon("info") }} About</a>
             {% if is_admin %}<a href="/admin">{{ icon("sliders-horizontal") }} Admin</a>{% endif %}
             {% if auth_enabled %}<form method="post" action="/logout"><button type="submit">{{ icon("arrow-right") }} Sign out</button></form>{% endif %}
           </div>
@@ -90,9 +97,10 @@
       </div>
     </div>
     <div class="footer-links">
-      <a href="/about">{{ icon("info") }} About this catalog</a>
-      <a href="/export.csv">{{ icon("download") }} Export CSV</a>
-      <span>Metadata and links only, never data</span>
+      <a href="/about">{{ icon("info") }} About</a>
+      <a href="/changes">{{ icon("history") }} Recent changes</a>
+      <a href="/export.csv">{{ icon("download") }} Datasets as CSV</a>
+      <span>Metadata and links only: documents and data stay in Teams and archives</span>
     </div>
   </footer>
   {% block scripts %}{% endblock %}

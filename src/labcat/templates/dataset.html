@@ -2,7 +2,7 @@
 {% from "_macros.html" import icon, status_badge, location_icon, sharing_icon, citation, todo_item, person_link with context %}
 {% block title %}{{ ds.title }}{% endblock %}
 {% block content %}
-<nav class="crumbs"><a href="/">{{ icon("arrow-left") }} All datasets</a></nav>
+<nav class="crumbs"><a href="/datasets">{{ icon("arrow-left") }} All datasets</a></nav>
 
 {% if ds.status == "retired" %}
 <div class="banner banner-warn">
@@ -168,14 +168,14 @@
       <dl>
         {% if ds.content.modalities %}
         <dt>Modalities</dt>
-        <dd class="chips">{% for m in ds.content.modalities %}<a class="chip chip-mod" href="/?modality={{ m }}">{{ cat.modality_label(m) }}</a>{% endfor %}</dd>
+        <dd class="chips">{% for m in ds.content.modalities %}<a class="chip chip-mod" href="/datasets?modality={{ m }}">{{ cat.modality_label(m) }}</a>{% endfor %}</dd>
         {% endif %}
         {% if ds.content.n_participants is not none %}<dt>Participants</dt><dd>{{ ds.content.n_participants }}</dd>{% endif %}
         {% if ds.content.population %}<dt>Population</dt><dd>{{ ds.content.population }}</dd>{% endif %}
         {% if ds.content.paradigm %}<dt>Paradigm</dt><dd>{{ ds.content.paradigm }}</dd>{% endif %}
         {% if ds.content.tags %}
         <dt>Tags</dt>
-        <dd class="chips">{% for t in ds.content.tags %}<a class="chip" href="/?tag={{ t }}">#{{ t }}</a>{% endfor %}</dd>
+        <dd class="chips">{% for t in ds.content.tags %}<a class="chip" href="/datasets?tag={{ t }}">#{{ t }}</a>{% endfor %}</dd>
         {% endif %}
         <dt>People</dt>
         <dd>

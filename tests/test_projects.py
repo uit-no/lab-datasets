@@ -143,3 +143,19 @@ def test_link_datasets_from_project(client):
     assert [d.id for d in cat.datasets_of("2027-pupil-tms")] == ["2020-study-2"]
     wizard = client.get("/new/wizard?project=2027-pupil-tms").text
     assert '<option value="2027-pupil-tms" selected' in wizard and 'value="tms-pupil"' in wizard
+
+
+def test_home_search_and_todos(client):
+    url = create(client, **{"answers.personal_data": "yes", "answers.health_research": "no", "answers.registry_only": "no"})
+    client.post("/new", data={"_mode": "quick", **minimal(id="2020-pupil-old", title="Old pupil data",
+                                                          **{"todos.0.text": "Back up", "todos.0.assignee": "matthias"})})
+    home = client.get("/").text
+    assert "My projects" in home and "Pupil and TMS" in home and "Set up Teams for the project" in home and "Back up" in home
+    assert client.get("/?tag=pilot").headers["location"] == "/datasets?tag=pilot"
+    found = client.get("/search", params={"q": "pupil"}).text
+    assert "Pupil and TMS" in found and "Old pupil data" in found
+    todos = client.get("/todos").text
+    assert "Projects" in todos and "IPS-REC approval" in todos and "Back up" in todos
+    assert "IPS-REC approval" in client.get("/todos?person=matthias").text
+    assert "IPS-REC approval" not in client.get("/todos?person=nobody").text
+    assert "Pupil and TMS" in client.get("/people/matthias").text

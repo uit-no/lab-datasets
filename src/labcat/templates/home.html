@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, person_link, status_badge, feed_item with context %}
+{% from "_project_macros.html" import stage_badge, due_chip with context %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="home-hero">
+  <div>
+    <p class="eyebrow">{{ cat.site.name }}</p>
+    <h1>Hi {{ user.name.split()[0] if user else "there" }}</h1>
+    <p class="lead">{% if mine %}{{ mine|length }} project{{ "s" if mine|length != 1 }} and {{ my_ds|length }} dataset{{ "s" if my_ds|length != 1 }} you are part of.{% else %}Projects and datasets of the group.{% endif %}</p>
+  </div>
+  <form class="search" action="/search" method="get" role="search">
+    {{ icon("search") }}
+    <input id="q" name="q" type="search" placeholder="Search projects and datasets…" autocomplete="off" spellcheck="false">
+    <kbd title="Press / to search">/</kbd>
+  </form>
+</section>
+
+<div class="home-grid">
+  <div class="home-main">
+    {# ---- projects ---- #}
+    {% set shown = mine if mine else projects_all %}
+    <section class="card">
+      <h2 class="card-title">{{ icon("flask-conical") }} {{ "My projects" if mine else "Projects" }}
+        <a class="card-title-link small" href="/projects">All projects</a></h2>
+      {% if shown %}
+      <ul class="home-projects">
+        {% for pr, st in shown %}
+        {% set docs = st.documents() %}{% set n_linked = docs|selectattr("data")|selectattr("data.link")|list|length %}
+        <li class="{% if st.attention|selectattr('overdue')|list %}has-overdue{% endif %}">
+          <div class="hp-main">
+            <a href="/p/{{ pr.id }}" class="hp-title">{{ pr.title }}</a>
+            <div class="hp-meta">{{ stage_badge(st.stage) }}
+              {% if st.stage == "setup" %}<span class="small">Answer the start questions</span>
+              {% elif st.next %}<a class="small" href="/p/{{ pr.id }}?view=todo#item-{{ st.next.id }}">{{ icon("arrow-right") }} {{ st.next.item.title }}</a> {{ due_chip(st.next) }}
+              {% else %}<span class="small muted">nothing to do right now</span>{% endif %}
+            </div>
+          </div>
+          <div class="hp-side small muted">
+            <span title="documents linked">{{ icon("file-text") }} {{ n_linked }}/{{ docs|length }}</span>
+            {% if not pr.teams %}<span class="warn-text" title="no Teams linked">{{ icon("triangle-alert") }} Teams</span>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted empty-line">No projects yet. <a href="/projects/new">Start one</a> when you plan a new study: the app guides you through the approvals.</p>
+      {% endif %}
+    </section>
+
+    {# ---- to-dos ---- #}
+    <section class="card" id="todos">
+      <h2 class="card-title">{{ icon("circle-check") }} My to-dos
+        <a class="card-title-link small" href="/todos{{ '?person=' ~ user.id if user }}">All to-dos</a></h2>
+      {% if project_todos or ds_todos %}
+      <ul class="home-todos">
+        {% for pr, s in project_todos[:10] %}
+        <li><span class="ht-kind">{{ icon("flask-conical") }}</span>
+          <div><a href="/p/{{ pr.id }}?view=todo#item-{{ s.id }}">{{ s.item.title }}</a> {{ due_chip(s) }}
+            <div class="small muted">{{ pr.title }}</div></div></li>
+        {% endfor %}
+        {% for d, i, t in ds_todos[:10] %}
+        <li><span class="ht-kind">{{ icon("database") }}</span>
+          <div><a href="/d/{{ d.id }}#todos">{{ t.text }}</a><div class="small muted">{{ d.title }}</div></div></li>
+        {% endfor %}
+      </ul>
+      {% if project_todos|length > 10 or ds_todos|length > 10 %}<p class="small"><a href="/todos{{ '?person=' ~ user.id if user }}">Show all</a></p>{% endif %}
+      {% else %}
+      <p class="muted empty-line">Nothing to do. {% if not mine %}To-dos from projects you are part of, and dataset to-dos assigned to you, show up here.{% endif %}</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="home-side">
+    <section class="card">
+      <h2 class="card-title">{{ icon("database") }} {{ "My datasets" if my_ds else "Datasets" }}
+        <a class="card-title-link small" href="/datasets">All {{ cat.datasets|length }}</a></h2>
+      {% set ds_list = my_ds if my_ds else cat.datasets.values()|rejectattr("status", "equalto", "retired")|sort(attribute="id", reverse=True)|list %}
+      <ul class="plain-list home-ds">
+        {% for d in ds_list[:8] %}
+        <li>{{ icon("database") }} <a href="/d/{{ d.id }}">{{ d.title }}</a>{% if d.open_todos %} <span class="todo-badge" title="open to-dos">{{ d.open_todos|length }}</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% if ds_list|length > 8 %}<p class="small"><a href="{{ '/people/' ~ user.id ~ '#datasets' if my_ds else '/datasets' }}">{{ ds_list|length - 8 }} more</a></p>{% endif %}
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">{{ icon("history") }} {{ "In your projects and datasets" if own_recent else "Recent changes" }}
+        <a class="card-title-link small" href="/changes">All</a></h2>
+      <div class="changes-feed compact">{% for c, ids in recent %}{{ feed_item(c, ids) }}{% endfor %}</div>
+    </section>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && !e.target.closest("input, textarea, select")) { e.preventDefault(); document.getElementById("q").focus(); }
+  });
+</script>
+{% endblock %}
