@@ -136,6 +136,35 @@
     fd.set("_enc", value);
   });
 
+  // Month fields: typed as YYYY-MM, or picked with the browser's month calendar.
+  document.querySelectorAll("[data-month-input]").forEach((box) => {
+    const text = box.querySelector("input[type=text]");
+    const native = box.querySelector(".month-native");
+    const btn = box.querySelector("[data-month-btn]");
+    if (native.type !== "month") { btn.hidden = true; return; }  // browsers without a month picker
+    btn.addEventListener("click", () => {
+      native.value = /^\d{4}-\d{2}$/.test(text.value.trim()) ? text.value.trim() : "";
+      try { native.showPicker(); } catch (e) { native.focus(); native.click(); }
+    });
+    native.addEventListener("change", () => {
+      if (!native.value) return;
+      text.value = native.value;
+      text.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  });
+
+  // Project form: no linking key when the project only collects anonymous data.
+  const linkKey = document.querySelector("[data-linking-key]");
+  if (linkKey) {
+    const sync = () => {
+      const anon = document.querySelector('input[name="answers.personal_data"][value="no"]')?.checked;
+      linkKey.disabled = !!anon;
+      linkKey.closest(".field").classList.toggle("is-disabled", !!anon);
+    };
+    document.querySelectorAll('input[name="answers.personal_data"]').forEach((r) => r.addEventListener("change", sync));
+    sync();
+  }
+
   // Forms with data-confirm ask first, in a styled dialog.
   const confirmDialog = (message) => new Promise((resolve) => {
     const d = document.createElement("dialog");

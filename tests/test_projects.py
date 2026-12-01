@@ -110,3 +110,14 @@ def test_reminders(client):
     assert "<https://x.org/p/2027-pupil-tms|Pupil and TMS>" in text and "No Teams linked yet" in text
     assert "The project has started, but these are still open" in text
     assert reminders.digest(cat, dt.date(2026, 12, 1))["tms-pupil"][0].lines == ["No Teams linked yet: set one up for the project's documents."]
+
+
+def test_form_and_documents(client):
+    page = client.get("/projects/new").text
+    assert page.index("Start questions") < page.index("Delete linking key by") and "data-month-btn" in page
+    url = create(client, **{"answers.personal_data": "no", "answers.health_research": "no", "answers.registry_only": "no"})
+    assert 'data-linking-key disabled' in client.get(f"{url}/edit").text
+    assert "None linked yet" in client.get(url).text
+    client.post(f"{url}/items/ips_rec", data={"state": "done", "date": "2027-02-14", "link": "https://uitno.sharepoint.com/ips"})
+    page = client.get(url).text
+    assert '<a href="https://uitno.sharepoint.com/ips" target="_blank" rel="noopener">IPS-REC approval</a>' in page

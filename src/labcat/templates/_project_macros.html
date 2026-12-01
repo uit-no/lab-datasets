@@ -155,3 +155,13 @@
 </fieldset>
 {% endfor %}
 {%- endmacro %}
+
+{# A month field: type YYYY-MM (or YYYY), or pick from the calendar button. #}
+{% macro month_input(name, value, placeholder) -%}
+<div class="month-input" data-month-input>
+  <input id="f-{{ name|replace('.', '-') }}" name="{{ name }}" type="text" value="{{ value }}" placeholder="{{ placeholder }}" class="mono"
+         inputmode="numeric" autocomplete="off">
+  <button type="button" class="icon-btn month-btn" aria-label="Pick a month" title="Pick a month" data-month-btn>{{ icon("calendar") }}</button>
+  <input type="month" class="month-native" tabindex="-1" aria-hidden="true">
+</div>
+{%- endmacro %}

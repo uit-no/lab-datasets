@@ -202,6 +202,27 @@
       {% endif %}
     </section>
 
+    {% set docs = st.items|selectattr("data")|selectattr("data.link")|list %}
+    {% set dp_docs = dmp_progress(pr) %}
+    <section class="card facts docs-card" id="documents">
+      <h2 class="card-title">{{ icon("file-text") }} Documents</h2>
+      {% if docs or dp_docs.started %}
+      <ul class="doc-list">
+        {% for s in docs %}
+        <li>
+          <a href="{{ s.data.link }}" target="_blank" rel="noopener">{{ s.item.title }}</a>
+          <span class="small muted">{% if s.data.date %}{{ s.data.date|day }}{% endif %}{% if s.data.reference %} · {{ s.data.reference }}{% endif %}</span>
+        </li>
+        {% endfor %}
+        {% if dp_docs.started %}
+        <li><a href="/p/{{ pr.id }}/dmp/export">Data management plan</a> <span class="small muted">in the app · {{ dp_docs.answered }}/{{ dp_docs.total }} answered</span></li>
+        {% endif %}
+      </ul>
+      {% else %}
+      <p class="small muted">None linked yet. Paste the link to each document (in Teams) into its checklist item; they are all listed here.</p>
+      {% endif %}
+    </section>
+
     <section class="card facts">
       <h2 class="card-title">{{ icon("users") }} People</h2>
       <dl>

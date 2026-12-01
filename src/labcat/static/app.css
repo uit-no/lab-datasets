@@ -955,3 +955,17 @@ a.avatar:hover { text-decoration: none; filter: brightness(0.97); }
 .dmp-guidance { font-weight: 400; font-style: italic; color: #555; font-size: 0.8rem; margin-top: 2px; }
 .dmp-answer { white-space: pre-wrap; }
 .dmp-use-section { margin-left: auto; font-weight: 500; display: inline-flex; gap: 4px; align-items: center; }
+
+/* month fields with a calendar button */
+.month-input { position: relative; display: flex; align-items: center; }
+.month-input input[type=text] { width: 100%; padding-right: 40px; }
+.month-btn { position: absolute; right: 4px; width: 32px; height: 32px; color: var(--text-2); }
+.month-native { position: absolute; left: 0; bottom: 0; width: 100%; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+.field.is-disabled .label, .field.is-disabled > .hint:not(.when-anon) { color: var(--text-3); }
+.field.is-disabled input { opacity: 0.5; cursor: not-allowed; }
+.linking-key-field .when-anon { display: none; }
+.linking-key-field.is-disabled .when-anon { display: block; }
+.linking-key-field.is-disabled > .hint:not(.when-anon) { display: none; }
+.doc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.doc-list li { display: grid; gap: 1px; padding-left: 22px; position: relative; font-size: 0.92rem; }
+.doc-list li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 11px; height: 14px; border: 1.5px solid var(--text-3); border-radius: 2px; }

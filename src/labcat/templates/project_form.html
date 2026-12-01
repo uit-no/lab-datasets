@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, field, picker %}
-{% from "_project_macros.html" import questions_form with context %}
+{% from "_project_macros.html" import questions_form, month_input with context %}
 {% block title %}{% if mode == "edit" %}Edit {{ pr.title }}{% else %}New project{% endif %}{% endblock %}
 {% block body_class %}page-form{% endblock %}
 {% block content %}
@@ -72,21 +72,24 @@
   <input id="f-teams" name="teams" type="url" value="{{ v.get('teams') or '' }}" placeholder="https://teams.microsoft.com/l/team/…">
   {% endcall %}
 
-  <div class="field-row">
-    {% call field("period.start", "Start", errors, cls="narrow", hint="Planned start of data collection.") %}
-    <input id="f-period-start" name="period.start" type="text" value="{{ get(v, 'period.start', '') }}" placeholder="2027-03" class="mono">
-    {% endcall %}
-    {% call field("period.end", "End", errors, cls="narrow", hint="Planned end of the project (as in the approvals).") %}
-    <input id="f-period-end" name="period.end" type="text" value="{{ get(v, 'period.end', '') }}" placeholder="2028-12" class="mono">
-    {% endcall %}
-    {% call field("linking_key_delete_by", "Delete linking key by", errors, cls="narrow", hint="From the approvals; you get a reminder.") %}
-    <input id="f-linking_key_delete_by" name="linking_key_delete_by" type="date" value="{{ v.get('linking_key_delete_by') or '' }}">
-    {% endcall %}
-  </div>
-
   <h2 class="form-section-title">Start questions</h2>
   <p class="muted small">They decide which approvals the guide asks for. You can also answer them later on the project page.</p>
   <div class="questions">{{ questions_form(pr, cl, v.get("answers") or {}) }}</div>
+
+  <h2 class="form-section-title">Dates</h2>
+  <div class="field-row">
+    {% call field("period.start", "Start", errors, cls="narrow", hint="Planned start of data collection.") %}
+    {{ month_input("period.start", get(v, 'period.start', ''), "2027-03") }}
+    {% endcall %}
+    {% call field("period.end", "End", errors, cls="narrow", hint="Planned end of the project (as in the approvals).") %}
+    {{ month_input("period.end", get(v, 'period.end', ''), "2028-12") }}
+    {% endcall %}
+    {% set anon = (v.get("answers") or {}).get("personal_data") == "no" %}
+    {% call field("linking_key_delete_by", "Delete linking key by", errors, cls="narrow linking-key-field", hint="From the approvals; you get a reminder.") %}
+    <input id="f-linking_key_delete_by" name="linking_key_delete_by" type="date" value="{{ v.get('linking_key_delete_by') or '' }}" data-linking-key {% if anon %}disabled{% endif %}>
+    <p class="hint when-anon">Not needed: the project only collects anonymous data.</p>
+    {% endcall %}
+  </div>
 
   {% call field("notes", "Notes", errors) %}
   <textarea id="f-notes" name="notes" rows="3">{{ v.get('notes') or '' }}</textarea>
