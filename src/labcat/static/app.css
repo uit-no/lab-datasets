@@ -916,3 +916,42 @@ a.avatar:hover { text-decoration: none; filter: brightness(0.97); }
   .x-table tr { page-break-inside: avoid; }
   .x-open td:first-child { background: none; }
 }
+
+/* ---------- data management plan ---------- */
+.dmp-head { display: flex; gap: 16px; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; }
+.dmp-section { scroll-margin-top: 80px; }
+.dmp-section .card-title { font-size: 1.1rem; }
+.dmp-section .card-title .step-num { width: 28px; height: 28px; font-size: 0.85rem; }
+.dmp-section-help { margin-top: -6px; }
+.dq { padding: 14px 0; border-top: 1px solid var(--border); display: grid; gap: 8px; }
+.dq:first-of-type, .dmp-section-help + .dq { border-top: 0; padding-top: 4px; }
+.dq-head { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: baseline; }
+.dq-head > .ck-help[open] { flex-basis: 100%; }
+.dq-label { font-weight: 600; }
+.dq textarea { min-height: 64px; overflow: hidden; }
+.dq.has-error textarea, .dq.has-error input { border-color: var(--danger); }
+.dq-sug-text { display: flex; gap: 6px 12px; align-items: flex-start; flex-wrap: wrap; padding: 8px 10px; border-radius: var(--radius-sm);
+               background: var(--accent-soft); font-size: 0.88rem; }
+.dq-sug-label { display: inline-flex; gap: 4px; align-items: center; font-weight: 600; color: var(--accent-text); white-space: nowrap; }
+.dq-sug-body { flex: 1 1 300px; color: var(--text-2); }
+.dmp-nav .stepper ol, .dmp-nav ol { gap: 0; }
+.dmp-nav a { gap: 10px; }
+.dmp-nav .step-num { width: 26px; height: 26px; font-size: 0.8rem; }
+.dmp-count { margin-left: auto; min-width: 22px; text-align: center; font-size: 0.75rem; font-weight: 700; border-radius: 99px;
+             padding: 0 6px; background: var(--warn-soft); color: var(--warn); }
+.dmp-count.is-done { background: var(--ok-soft); color: var(--ok); }
+.dmp-progress { padding: 10px 10px 0; }
+@media (max-width: 899px) { .dmp-progress, .dmp-nav .dmp-count { display: none; } }
+.dmp-facts { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 6px 16px; margin: 16px 0 8px; font-size: 0.92rem; }
+.dmp-facts dt { color: var(--text-2); }
+.dmp-facts dd { margin: 0; }
+@media (max-width: 600px) { .dmp-facts { grid-template-columns: 1fr; } .dmp-facts dd { margin-bottom: 6px; } }
+.dmp-card .meter { margin-left: 0; width: 100%; height: 6px; margin: 8px 0; }
+
+.dmp-x-head { margin-bottom: 18px; }
+.dmp-x-head h1 { font-size: 1.4rem; margin-bottom: 8px; }
+.dmp-export .x-table th { font-weight: 600; }
+.dmp-q th { background: #f6f7f9; border-bottom: 0; }
+.dmp-guidance { font-weight: 400; font-style: italic; color: #555; font-size: 0.8rem; margin-top: 2px; }
+.dmp-answer { white-space: pre-wrap; }
+.dmp-use-section { margin-left: auto; font-weight: 500; display: inline-flex; gap: 4px; align-items: center; }

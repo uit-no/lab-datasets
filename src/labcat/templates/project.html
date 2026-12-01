@@ -35,6 +35,7 @@
       <div class="menu-pop">
         <a href="/p/{{ pr.id }}/export?lang=no">{{ icon("file-text") }} Checklist for approval (norsk)</a>
         <a href="/p/{{ pr.id }}/export?lang=en">{{ icon("file-text") }} Checklist for approval (English)</a>
+        <a href="/p/{{ pr.id }}/dmp">{{ icon("notebook-pen") }} Data management plan</a>
         <a href="/p/{{ pr.id }}/history">{{ icon("history") }} History</a>
         <a href="/p/{{ pr.id }}.yaml">{{ icon("download") }} Download YAML</a>
         {% if not pr.retired %}
@@ -236,6 +237,17 @@
       {% else %}
       <p class="small muted">None yet. Link a dataset to this project in the dataset's <em>Ethics &amp; sharing</em> section.</p>
       {% endif %}
+    </section>
+
+    {% set dp = dmp_progress(pr) %}
+    <section class="card facts dmp-card">
+      <h2 class="card-title">{{ icon("notebook-pen") }} Data management plan</h2>
+      <p class="small muted">{% if dp.started %}{{ dp.answered }} of {{ dp.total }} questions answered.{% else %}UiT's template, with the lab's usual answers to start from.{% endif %}</p>
+      <span class="meter"><span style="width: {{ dp.percent }}%"></span></span>
+      <div class="btn-row">
+        <a class="btn btn-sm {% if not dp.started %}btn-primary{% endif %}" href="/p/{{ pr.id }}/dmp">{{ icon("pencil") }} {{ "Open" if dp.started else "Start the plan" }}</a>
+        {% if dp.started %}<a class="btn btn-sm" href="/p/{{ pr.id }}/dmp/export">{{ icon("file-text") }} Export / PDF</a>{% endif %}
+      </div>
     </section>
 
     <section class="card facts">

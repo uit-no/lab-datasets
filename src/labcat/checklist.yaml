@@ -282,10 +282,12 @@ items:
       "no": Utarbeidet en datahåndteringsplan
     core: true
     fields: [link]
+    extras: [dmp]
     help: |
-      Describe where data are stored, who has access, when the linking key is deleted, and how
-      data are shared (we usually share anonymised raw data openly). UiT's research data portal
-      has templates and advice.
+      Write the plan right here in the app: it follows UiT's template, fills in the project
+      details, and offers the lab's usual answers (storage on UiT systems, open sharing of
+      anonymised data, deleting the linking key) for you to adapt. Export it as PDF for the
+      applications (IPS-REC, REK) and save it in Teams.
     links: [uit_research_data]
     added: 2026-12
 

@@ -100,6 +100,13 @@
     {% endif %}
 
     {% if "member_emails" in it.extras %}{{ member_emails(pr) }}{% endif %}
+    {% if "dmp" in it.extras %}{% set dp = dmp_progress(pr) %}
+    <div class="ck-extra">
+      <a class="btn btn-sm btn-primary" href="/p/{{ pr.id }}/dmp">{{ icon("notebook-pen") }} {{ "Continue the plan" if dp.started else "Write the plan" }}</a>
+      {% if dp.started %}<a class="btn btn-sm" href="/p/{{ pr.id }}/dmp/export">{{ icon("file-text") }} Export / PDF</a>{% endif %}
+      <span class="small muted">{{ dp.answered }} of {{ dp.total }} questions answered</span>
+    </div>
+    {% endif %}
     {% if it.email and emails.get(it.id) %}{{ email_draft(it.id, emails[it.id]) }}{% endif %}
 
     {% set link_value = pr.teams if it.link_target == "teams" else (d.link if d else None) %}

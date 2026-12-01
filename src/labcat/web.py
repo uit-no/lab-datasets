@@ -24,7 +24,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from markdown_it import MarkdownIt
 from markupsafe import Markup
 
-from . import auth, checklist, completeness, doi, forms, skill, yamlio
+from . import auth, checklist, completeness, dmp, doi, forms, skill, yamlio
 from .config import Settings, load_settings
 from .gitrepo import SANDBOX_EMAIL, GitError, GitRepo, same_remote
 from .models import ID_PATTERN, LOCATION_KINDS, SHARING, STATUSES, Dataset, Person, Project, slack_channel_url
@@ -196,6 +196,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return checklist.evaluate(checklist.load(), pr)
 
     env.globals["project_status"] = project_status
+    env.globals["dmp_progress"] = lambda pr: dmp.progress(pr)
+    env.globals["dmp_suggestion"] = dmp.suggestion
 
     def get_ds(dataset_id: str) -> Dataset:
         ds = cat.datasets.get(dataset_id)
@@ -681,6 +683,47 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         cat.save_project(data, current_user(request), cat.project_shas.get(pr.id),
                          message=f"{'Retire' if retired else 'Reactivate'} project {pr.id}")
         return redirect(f"/p/{pr.id}", "Project retired. It is hidden from the list but kept." if retired else "Project is active again.")
+
+    # --- data management plan --------------------------------------------
+    @app.get("/p/{project_id}/dmp", response_class=HTMLResponse)
+    def dmp_page(request: Request, project_id: str):
+        pr = get_project(project_id)
+        t = dmp.load()
+        return render(request, "dmp.html", pr=pr, t=t, a=pr.dmp, values=dmp.values_for(pr, cat),
+                      prog=dmp.progress(pr, t), base_sha=cat.project_shas.get(pr.id),
+                      lang=pr.dmp.get("language", "en"), errors={})
+
+    @app.post("/p/{project_id}/dmp", response_class=HTMLResponse)
+    async def dmp_save(request: Request, project_id: str):
+        pr = get_project(project_id)
+        form = await read_form(request)
+        t = dmp.load()
+        answers: dict = {"language": form.get("language") or "en"}
+        for q in t.questions:
+            if q.is_list:
+                answers[q.id] = [v for v in form.getlist(f"q.{q.id}") if v]
+            else:
+                answers[q.id] = (form.get(f"q.{q.id}") or "").strip()
+        try:
+            res = cat.save_dmp(pr.id, answers, current_user(request), form.get("_base_sha") or None)
+        except StoreError as e:
+            return render(request, "dmp.html", status_code=422, pr=pr, t=t, a=answers, values=dmp.values_for(pr, cat),
+                          prog=dmp.progress(pr, t), base_sha=form.get("_base_sha"), lang=answers["language"],
+                          errors=e.errors, message=str(e))
+        except Conflict:
+            return redirect(f"/p/{pr.id}/dmp", "Someone changed the same answers meanwhile; their version is shown. Please check and save again.")
+        if res.commit is None:
+            return redirect(f"/p/{pr.id}/dmp", "Nothing changed.")
+        msg = "Saved." + (" Someone else edited the plan meanwhile; their changes were kept." if res.merged else "")
+        return redirect(f"/p/{pr.id}/dmp", msg)
+
+    @app.get("/p/{project_id}/dmp/export", response_class=HTMLResponse)
+    def dmp_export(request: Request, project_id: str, lang: str = ""):
+        pr = get_project(project_id)
+        lang = lang if lang in dmp.LANGS else pr.dmp.get("language", "en")
+        hist = cat.git.log(cat.project_path(pr.id), limit=1)
+        return render(request, "dmp_export.html", pr=pr, t=dmp.load(), a=pr.dmp, lang=lang,
+                      last=hist[0] if hist else None, exported=dt.date.today(), datasets=cat.datasets_of(pr.id))
 
     @app.get("/p/{project_id}/history", response_class=HTMLResponse)
     def project_history(request: Request, project_id: str):

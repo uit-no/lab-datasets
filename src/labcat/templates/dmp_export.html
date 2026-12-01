@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}{{ t.title[lang] }} – {{ pr.title }}{% endblock %}
+{% block body_class %}page-export{% endblock %}
+{% set T = {
+  "no": {"about": "Om denne planen", "responsible": "Ansvarleg person for planen (namn):", "date": "Dato for denne versjonen av planen:",
+         "dynamic": "Ein datahandteringsplan skal vera eit dynamisk dokument som skal oppdaterast ved behov under prosjektperioden.",
+         "name": "Prosjektnummer og -namn:", "period": "Prosjektperiode:", "people": "Prosjektleiar og -deltakarar (namn og tilhøyrsle):",
+         "description": "Kort beskriving av prosjektet:", "datasets": "Datasett i prosjektet:", "empty": "(ikkje svart)",
+         "version": "Norsk mal, versjon", "print": "Skriv ut / lagre som PDF"},
+  "en": {"about": "About this plan", "responsible": "Responsible for this plan (name):", "date": "Date:",
+         "dynamic": "A data management plan is a living document and should be updated as needed during the project period.",
+         "name": "Project name and number:", "period": "Project period:", "people": "Principal investigator and project members (name and affiliation):",
+         "description": "Short description of the project:", "datasets": "Datasets of the project:", "empty": "(not answered)",
+         "version": "English template, version", "print": "Print / save as PDF"},
+}[lang] %}
+
+{% macro answer(q) -%}
+{% set v = a.get(q.id) %}
+{% if q.kind == "checks" %}
+  {% for key, lab in q.options.items() %}<div>{{ "☒" if key in (v or []) else "☐" }} {{ lab[lang] }}</div>{% endfor %}
+{% elif q.kind == "choice" %}
+  {% if v %}{{ q.options[v][lang] }}{% else %}<span class="x-na">{{ T.empty }}</span>{% endif %}
+{% elif v %}<div class="dmp-answer">{{ v }}</div>
+{% else %}<span class="x-na">{{ T.empty }}</span>{% endif %}
+{%- endmacro %}
+
+{% block content %}
+<div class="export-tools no-print">
+  <a href="/p/{{ pr.id }}/dmp">{{ icon("arrow-left") }} Back to the plan</a>
+  <span class="spacer"></span>
+  <a class="btn btn-sm {% if lang == 'no' %}btn-primary{% endif %}" href="?lang=no">Norsk</a>
+  <a class="btn btn-sm {% if lang == 'en' %}btn-primary{% endif %}" href="?lang=en">English</a>
+  <button type="button" class="btn btn-sm" onclick="window.print()">{{ icon("download") }} {{ T.print }}</button>
+</div>
+
+<article class="export dmp-export">
+  <header class="dmp-x-head">
+    <h1>{{ t.title[lang] }}</h1>
+    <p>{{ t.intro[lang] }}</p>
+    <p class="muted small">({{ T.version }} {{ t.version }})</p>
+  </header>
+
+  <table class="x-table">
+    <tr><th colspan="2" class="x-head">{{ T.about }}</th></tr>
+    <tr><th>{{ T.responsible }}</th><td>{{ cat.person_name(pr.leader) }}</td></tr>
+    <tr><th>{{ T.date }}</th><td>{{ last.date[:10] if last else exported }}</td></tr>
+    <tr><td colspan="2" class="muted small">{{ T.dynamic }}</td></tr>
+  </table>
+
+  {% for s in t.sections %}
+  <table class="x-table">
+    <tr><th colspan="2" class="x-head">{{ s.label[lang] }}</th></tr>
+    {% if s.help.get(lang) %}<tr><td colspan="2" class="muted small"><em>{{ s.help[lang] }}</em></td></tr>{% endif %}
+    {% if s.id == "project" %}
+    <tr><th>{{ T.name }}</th><td>{{ pr.title }}{% if a.get("project_number") %} ({{ a.project_number }}){% endif %}</td></tr>
+    <tr><th>{{ T.period }}</th><td>{{ pr.period.start or "?" }} – {{ pr.period.end or "?" }}</td></tr>
+    <tr><th>{{ T.people }}</th><td>{{ cat.person_name(pr.leader) }}{% for m in pr.members if m != pr.leader %}, {{ cat.person_name(m) }}{% endfor %}{% if cat.site.institution %} ({{ [cat.site.department, cat.site.institution]|select|join(", ") }}){% endif %}</td></tr>
+    <tr><th>{{ T.description }}</th><td>{{ pr.summary or "" }}</td></tr>
+    {% if datasets %}<tr><th>{{ T.datasets }}</th><td>{{ datasets|map(attribute="title")|join("; ") }}</td></tr>{% endif %}
+    {% for q in s.questions if q.id != "project_number" and (q.id != "funder" or a.get("funder")) %}
+    <tr><th>{{ q.label[lang] }}</th><td>{{ answer(q) }}</td></tr>
+    {% endfor %}
+    {% else %}
+    {% for q in s.questions %}
+    <tr class="dmp-q"><th colspan="2">{{ q.label[lang] }}{% if q.help.get(lang) %}<div class="dmp-guidance">({{ q.help[lang] }})</div>{% endif %}</th></tr>
+    <tr><td colspan="2">{{ answer(q) }}</td></tr>
+    {% endfor %}
+    {% endif %}
+  </table>
+  {% endfor %}
+  <p class="small muted">{{ pr.title }} ({{ pr.id }}) · {{ cat.site.name }}</p>
+</article>
+{% endblock %}

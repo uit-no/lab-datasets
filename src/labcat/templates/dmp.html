@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, person_link with context %}
+{% block title %}Data management plan · {{ pr.title }}{% endblock %}
+{% block body_class %}page-form{% endblock %}
+
+{% macro help(text) -%}
+{% if text %}
+<details class="ck-help">
+  <summary title="UiT's guidance" aria-label="Guidance">{{ icon("circle-help") }}<span class="ck-help-label">Guidance</span></summary>
+  <div class="help-body">{{ text|help }}</div>
+</details>
+{% endif %}
+{%- endmacro %}
+
+{% macro question(q) -%}
+{% set val = a.get(q.id) %}
+<div class="dq {% if errors.get('dmp.' ~ q.id) %}has-error{% endif %}" id="q-{{ q.id }}" data-q {% if q.id in ("funder", "not_shared") %}data-optional{% endif %}>
+  <div class="dq-head">
+    <label class="dq-label" for="f-{{ q.id }}">{{ q.label.en }}</label>
+    {{ help(q.help.get("en") or q.help.get("no")) }}
+  </div>
+  {% if q.kind == "checks" %}
+  <div class="q-options">
+    {% for key, lab in q.options.items() %}
+    <label class="q-opt"><input type="checkbox" name="q.{{ q.id }}" value="{{ key }}" {% if key in (val or []) %}checked{% endif %}> {{ lab.en }}</label>
+    {% endfor %}
+  </div>
+  {% elif q.kind == "choice" %}
+  <div class="q-options">
+    {% for key, lab in q.options.items() %}
+    <label class="q-opt"><input type="radio" name="q.{{ q.id }}" value="{{ key }}" {% if val == key %}checked{% endif %}> {{ lab.en }}</label>
+    {% endfor %}
+    {% if val %}<button type="button" class="link-btn small" data-clear-radio="q.{{ q.id }}">clear</button>{% endif %}
+  </div>
+  {% elif q.kind == "line" %}
+  <input type="text" id="f-{{ q.id }}" name="q.{{ q.id }}" value="{{ val or '' }}" data-answer>
+  {% else %}
+  <textarea id="f-{{ q.id }}" name="q.{{ q.id }}" rows="2" data-answer data-autosize>{{ val or '' }}</textarea>
+  {% endif %}
+  {% if q.default %}
+  <div class="dq-suggest" data-suggest {% if val %}hidden{% endif %}>
+    {% for l in ["en", "no"] %}
+    {% set sug = dmp_suggestion(q, l, values) %}
+    <div class="dq-sug-text" data-lang="{{ l }}" {% if l != lang %}hidden{% endif %}>
+      <span class="dq-sug-label">{{ icon("sparkles") }} Lab default</span>
+      <span class="dq-sug-body">{{ sug }}</span>
+      <button type="button" class="btn btn-sm" data-use="{{ sug }}">{{ icon("check") }} Use this</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if errors.get('dmp.' ~ q.id) %}<p class="error">{{ icon("triangle-alert") }} {{ errors['dmp.' ~ q.id] }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% block content %}
+<nav class="crumbs"><a href="/p/{{ pr.id }}">{{ icon("arrow-left") }} {{ pr.title }}</a></nav>
+<div class="form-head dmp-head">
+  <div>
+    <p class="eyebrow">UiT template, version {{ t.version }}</p>
+    <h1>Data management plan</h1>
+    <p class="lead">Answer in a few sentences. Where the lab has a usual answer, it is offered as a <em>lab default</em>: take it over with one click and adapt it to the project.
+      The plan must not contain personal or sensitive information.</p>
+  </div>
+  <div class="btn-row">
+    <button type="button" class="btn" data-use-all form="dmpform" title="Fill every empty answer with the lab default; review them before saving">{{ icon("wand-sparkles") }} Use all lab defaults</button>
+    <a class="btn" href="/p/{{ pr.id }}/dmp/export?lang={{ lang }}">{{ icon("file-text") }} Export / PDF</a>
+  </div>
+</div>
+
+{% if message %}
+<div class="banner banner-error" role="alert">{{ icon("triangle-alert") }}<div><strong>{{ message }}</strong>
+  {% for k, msg in errors.items() %}<br>{{ k }}: {{ msg }}{% endfor %}</div></div>
+{% endif %}
+
+<form method="post" action="/p/{{ pr.id }}/dmp" data-encode class="dmp-form" id="dmpform" novalidate>
+  {% if base_sha %}<input type="hidden" name="_base_sha" value="{{ base_sha }}">{% endif %}
+  <div class="form-layout">
+    <nav class="stepper dmp-nav" aria-label="Sections">
+      <ol>
+        <li><a href="#s-about"><span class="step-num">{{ icon("info") }}</span><span class="step-label">About this plan</span></a></li>
+        {% for s in t.sections %}
+        <li><a href="#s-{{ s.id }}"><span class="step-num">{{ loop.index }}</span><span class="step-label">{{ s.label.en }}</span>
+          <span class="dmp-count" data-count="{{ s.id }}">{{ s.questions|length }}</span></a></li>
+        {% endfor %}
+      </ol>
+      <div class="dmp-progress small muted"><span data-progress>{{ prog.answered }}</span> of {{ prog.total }} answered</div>
+    </nav>
+
+    <div class="steps">
+      <section class="card dmp-section" id="s-about">
+        <h2 class="card-title">{{ icon("info") }} About this plan</h2>
+        <fieldset class="question">
+          <legend>The plan is written in</legend>
+          <div class="q-options">
+            <label class="q-opt"><input type="radio" name="language" value="en" {% if lang == "en" %}checked{% endif %} data-lang-switch> English</label>
+            <label class="q-opt"><input type="radio" name="language" value="no" {% if lang == "no" %}checked{% endif %} data-lang-switch> Norsk</label>
+          </div>
+          <p class="hint">Decides the language of the lab defaults. The export can be made with English or Norwegian headings either way.</p>
+        </fieldset>
+        <dl class="dmp-facts">
+          <dt>Responsible for this plan</dt><dd>{{ person_link(pr.leader) }} <span class="muted small">(project leader)</span></dd>
+          <dt>Project</dt><dd>{{ pr.title }}</dd>
+          <dt>Project period</dt><dd>{% if pr.period.start %}{{ pr.period.start }} – {{ pr.period.end or "?" }}{% else %}<a href="/p/{{ pr.id }}/edit">add on the project</a>{% endif %}</dd>
+          <dt>Project leader and members</dt><dd>{{ cat.person_name(pr.leader) }}{% for m in pr.members if m != pr.leader %}, {{ cat.person_name(m) }}{% endfor %}</dd>
+          <dt>Short description</dt><dd>{% if pr.summary %}{{ pr.summary }}{% else %}<a href="/p/{{ pr.id }}/edit">add a summary on the project</a>{% endif %}</dd>
+        </dl>
+        <p class="small muted">These come from the <a href="/p/{{ pr.id }}/edit">project</a>; change them there.</p>
+        <ul class="help-links">
+          {% for l in t.links %}<li>{{ icon("external-link") }} <a href="{{ l.url }}" target="_blank" rel="noopener">{{ l.title }}</a></li>{% endfor %}
+        </ul>
+      </section>
+
+      {% for s in t.sections %}
+      <section class="card dmp-section" id="s-{{ s.id }}" data-section="{{ s.id }}">
+        <h2 class="card-title"><span class="step-num">{{ loop.index }}</span> {{ s.label.en }}
+          {% if s.questions|selectattr("default")|list %}<button type="button" class="link-btn small dmp-use-section" data-use-section>{{ icon("wand-sparkles") }} Lab defaults for this section</button>{% endif %}</h2>
+        {% if s.help %}<p class="hint dmp-section-help">{{ s.help.en or s.help.no }}</p>{% endif %}
+        {% for q in s.questions %}{{ question(q) }}{% endfor %}
+      </section>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="form-bar"><div class="form-bar-inner">
+    <span class="small unsaved" data-unsaved hidden>{{ icon("pencil") }} Unsaved changes</span>
+    <span class="spacer"></span>
+    <a class="btn btn-ghost" href="/p/{{ pr.id }}">Back to the project</a>
+    <button class="btn btn-primary">{{ icon("save") }} Save</button>
+  </div></div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const form = document.getElementById("dmpform");
+  let dirty = false;
+  const unsaved = form.querySelector("[data-unsaved]");
+  const markDirty = () => { dirty = true; unsaved.hidden = false; };
+  const autosize = (ta) => { ta.style.height = "auto"; ta.style.height = (ta.scrollHeight + 2) + "px"; };
+  const answered = (q) => [...q.querySelectorAll("[data-answer]")].some((x) => x.value.trim())
+    || [...q.querySelectorAll("input[type=checkbox], input[type=radio]")].some((x) => x.checked);
+  const update = () => {
+    form.querySelectorAll("[data-section]").forEach((s) => {
+      const qs = [...s.querySelectorAll("[data-q]:not([data-optional])")];
+      const open = qs.filter((q) => !answered(q)).length;
+      const c = form.querySelector(`[data-count="${s.dataset.section}"]`);
+      c.textContent = open ? open : "✓";
+      c.classList.toggle("is-done", !open);
+      c.title = open ? `${open} not answered` : "all answered";
+    });
+  };
+  form.querySelectorAll("[data-autosize]").forEach((ta) => { autosize(ta); ta.addEventListener("input", () => autosize(ta)); });
+  form.addEventListener("input", (e) => {
+    markDirty();
+    const q = e.target.closest("[data-q]");
+    const sug = q?.querySelector("[data-suggest]");
+    if (sug && e.target.matches("[data-answer]")) sug.hidden = !!e.target.value.trim();
+    update();
+  });
+  form.addEventListener("change", () => { markDirty(); update(); });
+  const fillAll = (root) => {
+    let n = 0;
+    root.querySelectorAll("[data-suggest]:not([hidden]) .dq-sug-text:not([hidden]) [data-use]").forEach((b) => { b.click(); n++; });
+    window.toast(n ? `Filled in ${n} answer${n > 1 ? "s" : ""}: please check them, then save.` : "No empty answers with a lab default.");
+  };
+  document.querySelector("[data-use-all]")?.addEventListener("click", () => fillAll(form));
+  form.addEventListener("click", (e) => {
+    const sec = e.target.closest("[data-use-section]");
+    if (sec) { fillAll(sec.closest("[data-section]")); return; }
+    const use = e.target.closest("[data-use]");
+    if (use) {
+      const q = use.closest("[data-q]");
+      const field = q.querySelector("[data-answer]");
+      field.value = use.dataset.use;
+      if (field.tagName === "TEXTAREA") autosize(field);
+      q.querySelector("[data-suggest]").hidden = true;
+      if (e.isTrusted) field.focus();
+      markDirty(); update();
+    }
+    const clr = e.target.closest("[data-clear-radio]");
+    if (clr) { form.querySelectorAll(`input[name="${clr.dataset.clearRadio}"]`).forEach((r) => (r.checked = false)); markDirty(); update(); }
+  });
+  form.querySelectorAll("[data-lang-switch]").forEach((r) => r.addEventListener("change", () => {
+    form.querySelectorAll(".dq-sug-text").forEach((x) => (x.hidden = x.dataset.lang !== r.value));
+  }));
+  window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+  form.addEventListener("submit", () => { dirty = false; });
+  update();
+})();
+</script>
+{% endblock %}
