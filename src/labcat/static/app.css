@@ -967,5 +967,13 @@ a.avatar:hover { text-decoration: none; filter: brightness(0.97); }
 .linking-key-field.is-disabled .when-anon { display: block; }
 .linking-key-field.is-disabled > .hint:not(.when-anon) { display: none; }
 .doc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.doc-list li { display: grid; gap: 1px; padding-left: 22px; position: relative; font-size: 0.92rem; }
-.doc-list li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 11px; height: 14px; border: 1.5px solid var(--text-3); border-radius: 2px; }
+.doc-list li { display: flex; gap: 8px; align-items: flex-start; font-size: 0.92rem; }
+.doc-mark { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; flex: none; margin-top: 2px;
+            border: 1.5px solid var(--border-strong); color: #fff; }
+.doc-mark .icon { width: 12px; height: 12px; stroke-width: 3; }
+.is-linked .doc-mark { background: var(--ok); border-color: var(--ok); }
+.doc-body { display: grid; gap: 0; min-width: 0; }
+.doc-body .small a { display: inline-flex; gap: 3px; align-items: center; }
+.docs-hint { margin: 10px 0 0; }
+.ck-item:target, .ck-item.is-target { animation: ck-flash 1.6s ease-out; border-radius: 8px; }
+@keyframes ck-flash { 0%, 40% { background: var(--accent-soft); box-shadow: 0 0 0 6px var(--accent-soft); } 100% { background: transparent; box-shadow: none; } }

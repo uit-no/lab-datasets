@@ -202,25 +202,30 @@
       {% endif %}
     </section>
 
-    {% set docs = st.items|selectattr("data")|selectattr("data.link")|list %}
-    {% set dp_docs = dmp_progress(pr) %}
+    {# Documents: every applicable item that takes a link (main list, or already linked), except Teams itself. #}
+    {% set docs = [] %}
+    {% for s in st.items if s.applies and "link" in s.item.fields and s.item.link_target != "teams" and s.state != "not_relevant"
+                            and (s.core or (s.data and s.data.link)) %}{% if docs.append(s) %}{% endif %}{% endfor %}
+    {% set n_linked = docs|selectattr("data")|selectattr("data.link")|list|length %}
     <section class="card facts docs-card" id="documents">
-      <h2 class="card-title">{{ icon("file-text") }} Documents</h2>
-      {% if docs or dp_docs.started %}
+      <h2 class="card-title">{{ icon("file-text") }} Documents <span class="small muted">{{ n_linked }} of {{ docs|length }} linked</span></h2>
       <ul class="doc-list">
         {% for s in docs %}
-        <li>
-          <a href="{{ s.data.link }}" target="_blank" rel="noopener">{{ s.item.title }}</a>
-          <span class="small muted">{% if s.data.date %}{{ s.data.date|day }}{% endif %}{% if s.data.reference %} · {{ s.data.reference }}{% endif %}</span>
+        {% set linked = s.data and s.data.link %}
+        <li class="{{ 'is-linked' if linked else 'is-missing' }}">
+          <span class="doc-mark">{% if linked %}{{ icon("check") }}{% endif %}</span>
+          <div class="doc-body">
+            <a href="/p/{{ pr.id }}?view=checklist#item-{{ s.id }}" title="Go to the checklist item">{{ s.item.title }}</a>
+            <span class="small muted">
+              {% if linked %}<a href="{{ s.data.link }}" target="_blank" rel="noopener">{{ icon("external-link") }} open document</a>{% if s.data.date %} · {{ s.data.date|day }}{% endif %}
+              {% else %}not linked yet{% endif %}
+              {% if s.id == "dmp" and dmp_progress(pr).started %} · <a href="/p/{{ pr.id }}/dmp/export">plan in the app</a>{% endif %}
+            </span>
+          </div>
         </li>
         {% endfor %}
-        {% if dp_docs.started %}
-        <li><a href="/p/{{ pr.id }}/dmp/export">Data management plan</a> <span class="small muted">in the app · {{ dp_docs.answered }}/{{ dp_docs.total }} answered</span></li>
-        {% endif %}
       </ul>
-      {% else %}
-      <p class="small muted">None linked yet. Paste the link to each document (in Teams) into its checklist item; they are all listed here.</p>
-      {% endif %}
+      <p class="small muted docs-hint">Click a name to fill it in on the checklist: paste the link to the document in Teams.</p>
     </section>
 
     <section class="card facts">

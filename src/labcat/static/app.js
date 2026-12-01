@@ -165,6 +165,19 @@
     sync();
   }
 
+  // Links to an element inside a closed <details> (e.g. a folded checklist item): open it and scroll there.
+  const revealHash = () => {
+    const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (!el) return;
+    let opened = false;
+    for (let d = el.closest("details:not([open])"); d; d = d.parentElement?.closest("details:not([open])")) { d.open = true; opened = true; }
+    el.querySelectorAll("details.ck-details:not([open])").forEach((d) => { d.open = true; opened = true; });
+    if (opened) el.scrollIntoView({ block: "center" });
+    el.classList.remove("is-target"); void el.offsetWidth; el.classList.add("is-target");
+  };
+  revealHash();
+  window.addEventListener("hashchange", revealHash);
+
   // Forms with data-confirm ask first, in a styled dialog.
   const confirmDialog = (message) => new Promise((resolve) => {
     const d = document.createElement("dialog");

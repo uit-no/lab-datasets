@@ -117,7 +117,10 @@ def test_form_and_documents(client):
     assert page.index("Start questions") < page.index("Delete linking key by") and "data-month-btn" in page
     url = create(client, **{"answers.personal_data": "no", "answers.health_research": "no", "answers.registry_only": "no"})
     assert 'data-linking-key disabled' in client.get(f"{url}/edit").text
-    assert "None linked yet" in client.get(url).text
+    page = client.get(url).text
+    assert f'href="{url}?view=checklist#item-ips_rec"' in page and "0 of" in page
     client.post(f"{url}/items/ips_rec", data={"state": "done", "date": "2027-02-14", "link": "https://uitno.sharepoint.com/ips"})
     page = client.get(url).text
-    assert '<a href="https://uitno.sharepoint.com/ips" target="_blank" rel="noopener">IPS-REC approval</a>' in page
+    assert 'href="https://uitno.sharepoint.com/ips"' in page and "1 of" in page
+    client.post(f"{url}/items/protocol", data={"state": "not_relevant"})
+    assert "#item-protocol" not in client.get(url).text
