@@ -24,7 +24,7 @@ def test_create_answer_and_tick(client, repo):
                                          "answers.health_research": "no", "answers.registry_only": "no"})
     assert r.status_code == 303
     page = client.get(url).text
-    assert "Next step" in page and "Set up Teams for the project" in page
+    assert "Next step" in page and "Project description / protocol" in page
     # set up Teams: the link goes to the project's teams field
     r = client.post(f"{url}/items/teams", data={"state": "done", "link": "https://teams.microsoft.com/l/team/x"})
     assert r.status_code == 303
@@ -56,7 +56,7 @@ def test_create_answer_and_tick(client, repo):
 def test_email_draft_on_page(client):
     url = create(client, **{"answers.personal_data": "yes", "answers.health_research": "no", "answers.registry_only": "no"})
     page = client.get(f"{url}?view=checklist").text
-    assert "Email draft" in page and "Godkjenning av forskningsprosjekt" in page and "Approval of research project" in page
+    assert "Email draft" in page and "Forhåndsgodkjenning av forskningsprosjekt" in page and "Pre-approval of research project" in page
 
 
 def test_invalid_link_and_unknown_answer(client):
@@ -159,3 +159,17 @@ def test_home_search_and_todos(client):
     assert "IPS-REC approval" in client.get("/todos?person=matthias").text
     assert "IPS-REC approval" not in client.get("/todos?person=nobody").text
     assert "Pupil and TMS" in client.get("/people/matthias").text
+
+
+def test_sent_and_waiting(client, repo):
+    url = create(client, **{"answers.personal_data": "yes", "answers.health_research": "no", "answers.registry_only": "no"})
+    client.post(f"{url}/items/inst_leader_pre", data={"state": "waiting"})
+    pr = client.app.state.cat.projects["2027-pupil-tms"]
+    assert pr.items["inst_leader_pre"].state == "waiting" and pr.items["inst_leader_pre"].sent is not None
+    page = client.get(f"{url}?view=todo").text
+    assert "Waiting for others" in page and "Start these first" in page
+    export = client.get(f"{url}/export?lang=no").text
+    assert "venter på svar" in export
+    client.post(f"{url}/items/inst_leader_pre", data={"state": "done", "date": "2027-01-10"})
+    pr = client.app.state.cat.projects["2027-pupil-tms"]
+    assert pr.items["inst_leader_pre"].sent is not None and str(pr.items["inst_leader_pre"].date) == "2027-01-10"

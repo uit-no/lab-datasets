@@ -23,6 +23,13 @@
 {% endif %}
 {%- endmacro %}
 
+{# Compact tag for to-do lists: how much effort, or how long it has been waiting. #}
+{% macro effort_tag(s) -%}
+{% if s.group == "waiting" %}<span class="ck-effort">{{ icon("clock") }} waiting{% if s.waiting_days is not none %} {{ s.waiting_days }} day{{ "s" if s.waiting_days != 1 }}{% endif %}</span>
+{% elif s.group == "start" %}<span class="ck-effort ck-effort-turnaround">{{ icon("users") }} waits for others{% if s.item.wait %} · {{ s.item.wait.text }}{% endif %}</span>
+{% elif s.group == "work" %}<span class="ck-effort">{{ icon("pencil") }} some work{% if s.needed_for %} · needed for {{ s.needed_for|map(attribute="title")|join(", ") }}{% endif %}</span>{% endif %}
+{%- endmacro %}
+
 {% macro due_chip(s) -%}
 {% if s.overdue %}<span class="pill pill-danger">{{ icon("clock") }} overdue since {{ s.due|day }}</span>
 {% elif s.due_soon %}<span class="pill pill-warn">{{ icon("clock") }} due {{ s.due|day }}</span>
@@ -77,19 +84,23 @@
   <form method="post" action="/p/{{ pr.id }}/items/{{ it.id }}" data-encode class="ck-form">
     <input type="hidden" name="_view" value="{{ view }}">
     <div class="ck-head">
-      <span class="ck-mark" title="{{ checklist.STATES[s.state] }}">{% if s.state == "done" %}{{ icon("check") }}{% elif s.state == "not_relevant" %}–{% elif s.state == "not_done" %}{{ icon("x") }}{% endif %}</span>
+      <span class="ck-mark" title="{{ checklist.STATES[s.state] }}">{% if s.state == "done" %}{{ icon("check") }}{% elif s.state == "not_relevant" %}–{% elif s.state == "not_done" %}{{ icon("x") }}{% elif s.state == "waiting" %}{{ icon("clock") }}{% endif %}</span>
       <div class="ck-title">
         <span class="ck-label">{{ it.title }}</span>
-        {% if s.state != "open" %}<span class="ck-state-text">{{ checklist.STATES[s.state] }}{% if d and d.date %} · {{ d.date|day }}{% endif %}{% if d and d.reference %} · {{ d.reference }}{% endif %}</span>{% endif %}
+        {% if s.state == "waiting" %}<span class="ck-state-text ck-waiting">{{ icon("clock") }} sent{% if d.sent %} {{ d.sent|day }} · waiting {{ s.waiting_days }} day{{ "s" if s.waiting_days != 1 }}{% endif %}{% if it.wait %} <span class="muted">({{ it.wait.text }})</span>{% endif %}</span>
+        {% elif s.state != "open" %}<span class="ck-state-text">{{ checklist.STATES[s.state] }}{% if d and d.date %} · {{ d.date|day }}{% endif %}{% if d and d.reference %} · {{ d.reference }}{% endif %}</span>{% endif %}
         {{ due_chip(s) }}
+        {% if it.turnaround and s.state in ("open", "not_done") %}<span class="ck-effort ck-effort-turnaround" title="Waits for others: start early">{{ icon("users") }} waits for others{% if it.wait %} · {{ it.wait.text }}{% endif %}</span>
+        {% elif it.effort == "work" and s.state in ("open", "not_done") %}<span class="ck-effort" title="Takes some work">{{ icon("pencil") }} some work</span>{% endif %}
+        {% if s.needed_for %}<span class="ck-tag ck-needed" title="Needed before these can be sent">needed for {{ s.needed_for|map(attribute="title")|join(", ") }}</span>{% endif %}
         {% if it.faculty %}<span class="ck-tag" title="Item from the faculty checklist">faculty</span>{% endif %}
         {% if not s.applies %}<span class="ck-tag">no longer applies</span>{% endif %}
         {{ help_toggle(it.help, it.links, cl, open=help_open) }}
       </div>
     </div>
 
-    {% if s.locked_by and s.state == "open" %}
-    <p class="ck-wait">{{ icon("clock") }} Usually done after: {% for x in s.locked_by %}<a href="#item-{{ x.id }}">{{ x.title }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+    {% if s.locked_by and s.state in ("open", "not_done") %}
+    <p class="ck-wait">{{ icon("clock") }} {{ "Needs first" if it.turnaround else "Usually done after" }}: {% for x in s.locked_by %}<a href="?view=checklist#item-{{ x.id }}">{{ x.title }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
     {% endif %}
 
     {% if s.suggestion and s.state == "open" %}
@@ -110,10 +121,13 @@
     {% if it.email and emails.get(it.id) %}{{ email_draft(it.id, emails[it.id]) }}{% endif %}
 
     {% set link_value = pr.teams if it.link_target == "teams" else (d.link if d else None) %}
-    {% set has_details = (d and (d.note or d.date or d.reference or d.link)) or link_value %}
+    {% set has_details = (d and (d.note or d.date or d.sent or d.reference or d.link)) or link_value %}
     {% if mode == "card" %}<div class="ck-fields">{% else %}<details class="ck-details" {% if has_details and false %}open{% endif %}><summary class="small">{{ icon("pencil") }} {{ "Details" if has_details else "Add date, link or note" }}{% if link_value %} · <a href="{{ link_value }}" target="_blank" rel="noopener" onclick="event.stopPropagation()">{{ icon("external-link") }} open link</a>{% endif %}{% if d and d.note %} · <span class="muted">{{ d.note|truncate(60) }}</span>{% endif %}</summary><div class="ck-fields">{% endif %}
+      {% if it.turnaround %}
+      <label class="ck-field ck-narrow"><span>Sent on</span><input type="date" name="sent" value="{{ d.sent if d and d.sent else '' }}"></label>
+      {% endif %}
       {% if "date" in it.fields %}
-      <label class="ck-field ck-narrow"><span>Date</span><input type="date" name="date" value="{{ d.date if d and d.date else '' }}"></label>
+      <label class="ck-field ck-narrow"><span>{{ "Answer received" if it.turnaround else "Date" }}</span><input type="date" name="date" value="{{ d.date if d and d.date else '' }}"></label>
       {% endif %}
       {% if "reference" in it.fields %}
       <label class="ck-field ck-narrow"><span>Reference</span><input type="text" name="reference" value="{{ d.reference if d and d.reference else '' }}" placeholder="e.g. 812345"></label>
@@ -126,7 +140,8 @@
     {% if mode == "card" %}</div>{% else %}</div></details>{% endif %}
 
     <div class="ck-actions" role="group" aria-label="State">
-      {% for key, label, ic in [("done", "Done", "check"), ("not_done", "Not done", "x"), ("not_relevant", "Not relevant", "circle-help")] %}
+      {% set states = [("waiting", "Sent", "clock")] if it.turnaround else [] %}
+      {% for key, label, ic in states + [("done", "Done" if not it.turnaround else "Approved / done", "check"), ("not_done", "Not done", "x"), ("not_relevant", "Not relevant", "circle-help")] %}
       <button class="btn btn-sm ck-state ck-state-{{ key }}" name="state" value="{{ key }}" aria-pressed="{{ 'true' if s.state == key else 'false' }}">{{ label }}</button>
       {% endfor %}
       {% if s.state != "open" %}<button class="link-btn small" name="state" value="open" title="Back to 'not assessed'">Reset</button>{% endif %}

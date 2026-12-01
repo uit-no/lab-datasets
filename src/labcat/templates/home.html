@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, person_link, status_badge, feed_item with context %}
-{% from "_project_macros.html" import stage_badge, due_chip with context %}
+{% from "_project_macros.html" import stage_badge, due_chip, effort_tag with context %}
 {% block title %}Home{% endblock %}
 {% block content %}
 <section class="home-hero">
@@ -56,7 +56,7 @@
       <ul class="home-todos">
         {% for pr, s in project_todos[:10] %}
         <li><span class="ht-kind">{{ icon("flask-conical") }}</span>
-          <div><a href="/p/{{ pr.id }}?view=todo#item-{{ s.id }}">{{ s.item.title }}</a> {{ due_chip(s) }}
+          <div><a href="/p/{{ pr.id }}?view=todo#item-{{ s.id }}">{{ s.item.title }}</a> {{ due_chip(s) }} {{ effort_tag(s) }}
             <div class="small muted">{{ pr.title }}</div></div></li>
         {% endfor %}
         {% for d, i, t in ds_todos[:10] %}

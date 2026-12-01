@@ -1079,3 +1079,17 @@ a.avatar:hover { text-decoration: none; filter: brightness(0.97); }
 .new-menu .menu-pop a { display: flex; align-items: center; gap: 8px; }
 .todo-section { display: flex; gap: 8px; align-items: center; font-size: 1.05rem; margin: 24px 0 10px; color: var(--text-2); }
 .search-list li { display: block; padding: 6px 0; }
+
+/* effort and waiting */
+.ck-effort { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; color: var(--text-2); background: var(--surface-2);
+             border-radius: 99px; padding: 0 8px; white-space: nowrap; }
+.ck-effort .icon { width: 0.95em; height: 0.95em; }
+.ck-effort-turnaround { background: var(--warn-soft); color: var(--warn); }
+.ck-needed { border-color: color-mix(in srgb, var(--accent) 40%, transparent); color: var(--accent-text); text-transform: none; letter-spacing: 0; font-size: 0.75rem; }
+.ck-waiting { color: var(--accent-text); display: inline-flex; gap: 4px; align-items: center; }
+.state-waiting .ck-mark { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+.state-waiting .ck-mark .icon { width: 13px; height: 13px; }
+.ck-state-waiting[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+.todo-grp-hint { margin: -6px 0 6px; }
+.todo-grp-start { border-left: 4px solid var(--warn); }
+.todo-grp-waiting { border-left: 4px solid var(--accent); }

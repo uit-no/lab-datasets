@@ -29,6 +29,7 @@
 {% macro details(s) -%}
 {% set d = s.data %}
 {% if d %}
+  {% if d.sent %}<span>{{ "Sendt" if lang == "no" else "Sent" }} {{ d.sent }}{% if s.state == "waiting" %}, {{ "venter på svar" if lang == "no" else "waiting for answer" }}{% endif %}</span>{% endif %}
   {% if d.date %}<span>{{ d.date }}</span>{% endif %}
   {% if d.reference %}<span>{{ d.reference }}</span>{% endif %}
   {% if d.link %}<a href="{{ d.link }}">{{ d.link|truncate(70, true) }}</a>{% endif %}
@@ -38,8 +39,9 @@
 {%- endmacro %}
 
 {% macro marks(s) -%}
+{% set mk = "not_done" if s.state == "waiting" else s.state %}
 {% for key in ["done", "not_done", "not_relevant"] %}
-<td class="x-mark {% if s.state == key %}is-on{% endif %}">{{ "☒" if s.state == key else "☐" }}</td>
+<td class="x-mark {% if mk == key %}is-on{% endif %}">{{ "☒" if mk == key else "☐" }}</td>
 {% endfor %}
 {%- endmacro %}
 

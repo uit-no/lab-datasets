@@ -218,13 +218,22 @@
       {{ item_block(st.next, pr, cl, emails, view, mode="card", help_open=True) }}
     </section>
     {% endif %}
-    {% set rest = todo|rejectattr("id", "equalto", st.next.id if st.next else "")|list %}
+    {% set group_icons = {"start": "users", "waiting": "clock", "work": "pencil", "tick": "check"} %}
+    {% set group_hints = {"start": "Approvals and answers from others take the longest. Send these as soon as what they need is ready.",
+                          "waiting": "Sent; mark them done when the answer comes.",
+                          "work": "Documents to write. Those needed for an application come first.",
+                          "tick": "Quick things to confirm."} %}
+    {% for g, items in st.todo_groups() %}
+    {% set rest = items|rejectattr("id", "equalto", st.next.id if st.next else "")|list %}
     {% if rest %}
-    <section class="card">
-      <h2 class="card-title">{{ icon("list") }} Also to do now</h2>
+    <section class="card todo-grp todo-grp-{{ g }}">
+      <h2 class="card-title">{{ icon(group_icons[g]) }} {{ checklist.GROUPS[g] }} <span class="small muted">{{ rest|length }}</span></h2>
+      <p class="small muted todo-grp-hint">{{ group_hints[g] }}</p>
       {% for s in rest %}{{ item_block(s, pr, cl, emails, view) }}{% endfor %}
     </section>
-    {% elif not st.next %}
+    {% endif %}
+    {% endfor %}
+    {% if not todo %}
     <section class="card guide-card"><h2>{{ icon("circle-check") }} Nothing to do right now</h2>
       <p class="muted">Everything in this stage is done. The project channel gets a reminder when something is due.</p></section>
     {% endif %}

@@ -311,7 +311,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         my_ds = [d for d in cat.datasets.values() if d.status != "retired" and user and user.id in (d.contact, *d.contributors)]
         my_ds.sort(key=lambda d: d.id, reverse=True)
         # to-dos: next steps in my projects, and dataset to-dos assigned to me
-        project_todos = [(pr, s) for pr, st in mine for s in st.todo_now]
+        project_todos = sorted(((pr, s) for pr, st in mine for s in st.todo_now), key=lambda x: checklist.todo_key(x[1]))
         ds_todos = [(d, i, t) for d in cat.datasets.values() if d.status != "retired"
                     for i, t in enumerate(d.todos) if not t.done and user and t.assignee == user.id]
         ids = {pr.id for pr, _ in mine} | {d.id for d in my_ds}
@@ -664,6 +664,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 values = {
                     "title": pr.title,
                     "leader": cat.person_name(pr.leader),
+                    "members": ", ".join(cat.person_name(m) for m in pr.members if m != pr.leader) or "–",
                     "period": period,
                     "route": cl.routes.get(checklist.route_of(pr.answers) or "", {}).get(lang, ""),
                     "summary": pr.summary or "",
@@ -712,7 +713,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def project_item(request: Request, project_id: str, item_id: str):
         pr = get_project(project_id)
         form = await read_form(request)
-        values = {k: v.strip() for k, v in form.items() if k in ("state", "date", "reference", "link", "note")}
+        values = {k: v.strip() for k, v in form.items() if k in ("state", "sent", "date", "reference", "link", "note")}
         if values.get("link", "").lower().startswith("www."):
             values["link"] = "https://" + values["link"]
         if "state" in values and values["state"] not in checklist.STATES:
@@ -735,7 +736,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return redirect(back, msg)
         item = checklist.load().item(item_id)
         state = values.get("state")
-        msg = f"{item.title}: {checklist.STATES[state].lower()}." if state else f"{item.title}: saved."
+        msg = f"{item.title}: {checklist.STATES[state][0].lower() + checklist.STATES[state][1:]}." if state else f"{item.title}: saved."
         return redirect(back, msg)
 
     @app.post("/p/{project_id}/datasets")

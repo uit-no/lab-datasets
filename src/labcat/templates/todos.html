@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, status_badge, todo_item, person_link with context %}
-{% from "_project_macros.html" import stage_badge, due_chip with context %}
+{% from "_project_macros.html" import stage_badge, due_chip, effort_tag with context %}
 {% block title %}To-dos{% endblock %}
 {% block content %}
 <div class="form-head">
@@ -30,7 +30,7 @@
     <ul class="home-todos">
       {% for s in st.todo_now %}
       <li><span class="ht-kind">{{ icon("circle-check") }}</span>
-        <div><a href="/p/{{ pr.id }}?view=todo#item-{{ s.id }}">{{ s.item.title }}</a> {{ due_chip(s) }}</div></li>
+        <div><a href="/p/{{ pr.id }}?view=todo#item-{{ s.id }}">{{ s.item.title }}</a> {{ due_chip(s) }} {{ effort_tag(s) }}</div></li>
       {% endfor %}
     </ul>
   </section>
