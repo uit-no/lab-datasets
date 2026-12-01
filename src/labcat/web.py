@@ -293,6 +293,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return render(request, "catalog.html", index=index, meta=meta)
 
     # --- dataset pages ---------------------------------------------------
+    @app.get("/d/{dataset_id}.yaml")
+    def dataset_yaml(dataset_id: str):
+        get_ds(dataset_id)
+        return PlainTextResponse(
+            cat.file_text(dataset_id) or "",
+            media_type="text/yaml",
+            headers={"Content-Disposition": f'attachment; filename="{dataset_id}.yaml"'},
+        )
+
     @app.get("/d/{dataset_id}", response_class=HTMLResponse)
     def dataset_page(request: Request, dataset_id: str):
         ds = get_ds(dataset_id)
@@ -306,15 +315,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             score=completeness.score(ds),
             last=hist[0] if hist else None,
             related_back=related_back,
-        )
-
-    @app.get("/d/{dataset_id}.yaml")
-    def dataset_yaml(dataset_id: str):
-        get_ds(dataset_id)
-        return PlainTextResponse(
-            cat.file_text(dataset_id) or "",
-            media_type="text/yaml",
-            headers={"Content-Disposition": f'attachment; filename="{dataset_id}.yaml"'},
         )
 
     @app.get("/d/{dataset_id}/history", response_class=HTMLResponse)

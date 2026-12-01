@@ -19,6 +19,7 @@ def test_wizard_create_and_view(client):
     assert r.status_code == 303 and r.headers["location"] == "/d/2021-pupil-memory"
     for p in ["/", "/d/2021-pupil-memory", "/d/2021-pupil-memory/edit", "/d/2021-pupil-memory/history", "/changes"]:
         assert client.get(p).status_code == 200, p
+    assert "title: Pupil and memory" in client.get("/d/2021-pupil-memory.yaml").text
     page = client.get("/d/2021-pupil-memory").text
     assert "/data/pupil" in page and "Collecting data" in page
 
