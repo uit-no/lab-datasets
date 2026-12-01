@@ -12,13 +12,14 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from . import diffing, yamlio
+from . import checklist, diffing, yamlio
 from .gitrepo import Commit, GitRepo, blob_sha
-from .models import Dataset, Modality, Person, Site
+from .models import Dataset, Modality, Person, Project, Site
 
 log = logging.getLogger(__name__)
 
 DATASETS = "datasets"
+PROJECTS = "projects"
 PEOPLE = "people.yaml"
 TAGS = "vocab/tags.yaml"
 MODALITIES = "vocab/modalities.yaml"
@@ -62,7 +63,7 @@ class StoreError(Exception):
 class Conflict(Exception):
     """Someone changed the same fields since the form was loaded."""
 
-    dataset_id: str
+    dataset_id: str  # or project id
     changes_theirs: list[diffing.Change]
     paths: list[str]
     theirs: dict
@@ -76,6 +77,13 @@ class HistoryEntry:
     commit: Commit
     changes: list[diffing.Change]
     created: bool = False
+
+
+@dataclass
+class SaveResultProject:
+    project: Project
+    commit: str | None
+    merged: bool = False
 
 
 @dataclass
@@ -109,6 +117,8 @@ class Catalog:
         self.last_sync: str | None = None  # ISO time of the last successful pull
         self.datasets: dict[str, Dataset] = {}
         self.shas: dict[str, str] = {}
+        self.projects: dict[str, Project] = {}
+        self.project_shas: dict[str, str] = {}
         self.broken: dict[str, str] = {}  # file name -> problem
         self.people: list[Person] = []
         self.tags: list[str] = []
@@ -122,7 +132,7 @@ class Catalog:
         return p.read_text(encoding="utf-8") if p.exists() else None
 
     def _signature_now(self):
-        files = sorted(self.root.glob(f"{DATASETS}/*.yaml")) + [
+        files = sorted(self.root.glob(f"{DATASETS}/*.yaml")) + sorted(self.root.glob(f"{PROJECTS}/*.yaml")) + [
             self.root / PEOPLE,
             self.root / TAGS,
             self.root / MODALITIES,
@@ -163,7 +173,21 @@ class Catalog:
                     continue
                 datasets[ds.id] = ds
                 shas[ds.id] = blob_sha(raw)
+            projects, pshas = {}, {}
+            for f in sorted((self.root / PROJECTS).glob("*.yaml")):
+                raw = f.read_bytes()
+                try:
+                    pr = Project.model_validate(yamlio.plain(yamlio.load(raw.decode("utf-8"))))
+                    if pr.id != f.stem:
+                        raise ValueError(f"id '{pr.id}' does not match the file name")
+                except Exception as e:  # noqa: BLE001
+                    broken[f"{PROJECTS}/{f.name}"] = str(e)
+                    log.warning("could not load %s/%s: %s", PROJECTS, f.name, e)
+                    continue
+                projects[pr.id] = pr
+                pshas[pr.id] = blob_sha(raw)
             self.datasets, self.shas, self.broken = datasets, shas, broken
+            self.projects, self.project_shas = projects, pshas
 
     # --- lookups ---------------------------------------------------------
     def person(self, pid: str | None) -> Person | None:
@@ -210,6 +234,8 @@ class Catalog:
         rel = [r for r in ds.outputs.related_datasets if r not in self.datasets or r == ds.id]
         if rel:
             errors["outputs.related_datasets"] = "unknown datasets: " + ", ".join(rel)
+        if ds.project and ds.project not in self.projects:
+            errors["project"] = f"unknown project '{ds.project}'"
         return errors
 
     def parse(self, data: dict) -> Dataset:
@@ -412,9 +438,154 @@ class Catalog:
         data = [p.model_dump(exclude_defaults=True) | {"active": p.active} for p in people]
         self._write(PEOPLE, yamlio.render(data, self._read(PEOPLE)))
 
+    # --- projects --------------------------------------------------------
+    def project_path(self, project_id: str) -> str:
+        return f"{PROJECTS}/{project_id}.yaml"
+
+    def project_text(self, project_id: str) -> str | None:
+        return self._read(self.project_path(project_id))
+
+    def datasets_of(self, project_id: str) -> list[Dataset]:
+        return sorted((d for d in self.datasets.values() if d.project == project_id), key=lambda d: d.id)
+
+    def check_project_refs(self, pr: Project) -> dict[str, str]:
+        errors = {}
+        ids = {p.id for p in self.people}
+        if pr.leader not in ids:
+            errors["leader"] = f"unknown person '{pr.leader}'"
+        unknown = [m for m in pr.members if m not in ids]
+        if unknown:
+            errors["members"] = "unknown people: " + ", ".join(unknown)
+        cl = checklist.load()
+        for qid, value in pr.answers.items():
+            q = cl.question(qid)
+            values = value if isinstance(value, list) else [value]
+            if q is None:
+                errors[f"answers.{qid}"] = f"unknown question '{qid}'"
+            elif isinstance(value, list) != q.multi or any(v not in q.options for v in values):
+                errors[f"answers.{qid}"] = "not one of the offered answers"
+        bad = [i for i in pr.items if cl.item(i) is None]
+        if bad:
+            errors["items"] = "unknown checklist items: " + ", ".join(bad)
+        if pr.template > cl.version:
+            errors["template"] = f"checklist version {pr.template} is newer than this app knows ({cl.version})"
+        return errors
+
+    def parse_project(self, data: dict) -> Project:
+        try:
+            pr = Project.model_validate(data)
+        except ValidationError as e:
+            raise StoreError("Some fields need attention.", validation_errors(e)) from e
+        errors = self.check_project_refs(pr)
+        if errors:
+            raise StoreError("Some fields need attention.", errors)
+        return pr
+
+    def project_labeler(self, path: str) -> str:
+        if path.startswith("items."):
+            item = checklist.load().item(path[6:])
+            return item.title if item else path[6:]
+        if path.startswith("answers."):
+            q = checklist.load().question(path[8:])
+            return q.label if q else path[8:]
+        return diffing.label(path)
+
+    def save_project(
+        self,
+        data: dict,
+        author: Person,
+        base_sha: str | None = None,
+        create: bool = False,
+        prefer_mine: bool = False,
+        message: str | None = None,
+    ) -> SaveResultProject:
+        """Validate and commit a project (same rules as datasets: merge others' changes field by field)."""
+        groups = diffing.PROJECT_GROUPS
+        with self.lock:
+            self._sync_step(self.git.pull)
+            self.refresh()
+            pr = self.parse_project(data)
+            path = self.project_path(pr.id)
+            old_text = self._read(path)
+            if create and (old_text is not None or pr.id in self.datasets):
+                raise StoreError("This ID is already taken.", {"id": "a project or dataset with this ID already exists"})
+            if not create and old_text is None:
+                raise StoreError("This project does not exist (any more).")
+            new_data = pr.to_yaml_data()
+            merged = False
+            if old_text is not None:
+                current_sha = blob_sha(old_text.encode("utf-8"))
+                theirs = Project.model_validate(yamlio.plain(yamlio.load(old_text))).to_yaml_data()
+                if base_sha and base_sha != current_sha:
+                    base_text = self.git.cat_blob(base_sha)
+                    base = Project.model_validate(yamlio.plain(yamlio.load(base_text))).to_yaml_data() if base_text else {}
+                    try:
+                        new_data = diffing.merge3(base, theirs, new_data, prefer_mine=prefer_mine, groups=groups)
+                    except diffing.MergeConflict as mc:
+                        commits = self.git.log(path, limit=1)
+                        raise Conflict(
+                            pr.id, diffing.diff(base, theirs, groups, self.project_labeler),
+                            [".".join(p) for p in mc.paths], theirs, new_data, current_sha,
+                            commits[0] if commits else None,
+                        ) from None
+                    pr = self.parse_project(new_data)
+                    new_data = pr.to_yaml_data()
+                    merged = True
+                changes = diffing.diff(theirs, new_data, groups, self.project_labeler)
+                if not changes:
+                    return SaveResultProject(pr, None, merged)
+                msg = message or f"Update project {pr.id}: " + ", ".join(c.label.lower() for c in changes[:6])
+            else:
+                msg = message or f"Add project {pr.id}: {pr.title}"
+            self._write(path, yamlio.render(new_data, old_text))
+            sha = self._commit([path], msg, author)
+            self.refresh()
+            return SaveResultProject(self.projects[pr.id], sha, merged)
+
+    def set_item(self, project_id: str, item_id: str, values: dict, author: Person) -> SaveResultProject:
+        """Record the state (and date, reference, link, note) of one checklist item."""
+        with self.lock:
+            self.refresh()
+            pr = self.projects.get(project_id)
+            item = checklist.load().item(item_id)
+            if pr is None or item is None:
+                raise StoreError("This project or checklist item does not exist.")
+            data = pr.to_yaml_data()
+            # Fields not in `values` keep their value; empty ones are cleared.
+            entry = dict(data.get("items", {}).get(item_id, {}))
+            for k in ("state", "date", "reference", "link", "note"):
+                if k in values:
+                    entry[k] = values[k]
+            entry = {k: v for k, v in entry.items() if v not in (None, "")}
+            if item.link_target == "teams":
+                link = entry.pop("link", None)
+                if "link" in values:
+                    data["teams"] = link
+            if entry.get("state", "open") == "open" and len(entry) <= 1:
+                data.get("items", {}).pop(item_id, None)
+            else:
+                data.setdefault("items", {})[item_id] = entry
+            state = checklist.STATES.get(entry.get("state", "open"), "").lower()
+            return self.save_project(
+                data, author, self.project_shas.get(project_id),
+                message=f"Project {project_id}: {item.title} – {state}",
+            )
+
+    def upgrade_project(self, project_id: str, author: Person) -> SaveResultProject:
+        data = self.projects[project_id].to_yaml_data()
+        version = checklist.load().version
+        data["template"] = version
+        return self.save_project(data, author, self.project_shas.get(project_id),
+                                 message=f"Project {project_id}: upgrade checklist to version {version}")
+
+    def project_history(self, project_id: str) -> list[HistoryEntry]:
+        return self._history(self.project_path(project_id), diffing.PROJECT_GROUPS, self.project_labeler)
+
     # --- history ---------------------------------------------------------
     def history(self, dataset_id: str) -> list[HistoryEntry]:
-        path = self.path_of(dataset_id)
+        return self._history(self.path_of(dataset_id))
+
+    def _history(self, path: str, groups=diffing.GROUPS, labeler=diffing.label) -> list[HistoryEntry]:
         commits = self.git.log(path)
         versions = []
         for c in commits:
@@ -426,13 +597,13 @@ class Catalog:
         entries = []
         for i, c in enumerate(commits):
             prev = versions[i + 1] if i + 1 < len(versions) else None
-            entries.append(HistoryEntry(c, diffing.diff(prev, versions[i]), created=prev is None))
+            entries.append(HistoryEntry(c, diffing.diff(prev, versions[i], groups, labeler), created=prev is None))
         return entries
 
     def recent(self, limit: int = 60) -> list[tuple[Commit, list[str]]]:
         out = []
         for c in self.git.log(limit=limit):
-            ids = [Path(f).stem for f in c.files if f.startswith(DATASETS + "/")]
+            ids = [Path(f).stem for f in c.files if f.startswith((DATASETS + "/", PROJECTS + "/"))]
             out.append((c, ids))
         return out
 

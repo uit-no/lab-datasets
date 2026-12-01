@@ -98,3 +98,29 @@ def get(data: Any, path: str, default: Any = None) -> Any:
         if node is None:
             return default
     return node
+
+
+PROJECT_MULTI = {"members", "answers.special"}
+
+
+def parse_project_form(items: list[tuple[str, str]]) -> dict:
+    """Project form fields -> nested dict for `Project.model_validate` (without checklist items)."""
+    data: dict = {}
+    multi: dict[str, list[str]] = {}
+    for name, value in items:
+        if name.startswith("_"):
+            continue
+        value = value.strip() if isinstance(value, str) else value
+        if name in PROJECT_MULTI:
+            if value:
+                multi.setdefault(name, []).append(value)
+            continue
+        if name == "slack.channels":
+            data.setdefault("slack", {})["channels"] = [c for c in re.split(r"[\s,]+", value) if c]
+            continue
+        _set(data, name.split("."), value)
+    for name in PROJECT_MULTI:
+        _set(data, name.split("."), list(dict.fromkeys(multi.get(name, []))))
+    answers = data.get("answers", {})
+    data["answers"] = {k: v for k, v in answers.items() if v not in ("", None, [])}
+    return data

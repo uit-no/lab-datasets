@@ -187,6 +187,7 @@ class Dataset(Model):
     outputs: Outputs = Outputs()
     notes: OptStr = None
     todos: list[Todo] = []
+    project: OptStr = None  # id of the research project this dataset belongs to
 
     @field_validator("contributors", mode="after")
     @classmethod
@@ -213,13 +214,66 @@ def _prune(v):
         out = {}
         for k, x in v.items():
             x = _prune(x)
-            if x is None or x == [] or x == {} or x == "" or (k in ("is_backup", "done") and x is False):
+            if x is None or x == [] or x == {} or x == "" or (k in ("is_backup", "done", "retired") and x is False):
                 continue
             out[k] = x
         return out
     if isinstance(v, list):
         return [_prune(x) for x in v]
     return v
+
+
+ItemStateName = Literal["open", "done", "not_done", "not_relevant"]
+
+
+class ItemState(Model):
+    """What a project recorded for one checklist item."""
+
+    state: ItemStateName = "open"
+    date: Annotated[dt.date | None, BeforeValidator(_blank_to_none)] = None
+    reference: OptStr = None
+    link: OptWebUrl = None
+    note: OptStr = None
+
+
+class ProjectSlack(Model):
+    channels: list[Annotated[str, BeforeValidator(_slack_channel)]] = []
+
+
+class Project(Model):
+    """A research project: approvals and checklist around one study (projects/<id>.yaml)."""
+
+    id: Annotated[str, Field(pattern=ID_PATTERN)]
+    title: Annotated[str, Field(min_length=3)]
+    summary: OptStr = None
+    leader: Annotated[str, Field(min_length=1)]
+    members: list[str] = []
+    slack: ProjectSlack = ProjectSlack()
+    teams: OptWebUrl = None
+    template: str  # checklist version the project follows
+    answers: dict[str, str | list[str]] = {}
+    period: Period = Period()
+    linking_key_delete_by: Annotated[dt.date | None, BeforeValidator(_blank_to_none)] = None
+    items: dict[str, ItemState] = {}
+    notes: OptStr = None
+    retired: bool = False
+
+    @field_validator("members", mode="after")
+    @classmethod
+    def _dedupe(cls, v: list[str]) -> list[str]:
+        return list(dict.fromkeys(x for x in v if x))
+
+    @field_validator("template", mode="before")
+    @classmethod
+    def _template_str(cls, v):
+        return str(v)
+
+    @property
+    def year(self) -> int:
+        return int(self.id[:4])
+
+    def to_yaml_data(self) -> dict:
+        return _prune(self.model_dump(mode="json"))
 
 
 class Person(Model):
@@ -265,3 +319,5 @@ class Site(BaseModel):
     favicon: OptStr = None
     about: OptStr = None
     methods: list[str] = []
+    institute_leader: OptStr = None  # name, for email drafts to the head of department
+    institute_leader_email: OptStr = None

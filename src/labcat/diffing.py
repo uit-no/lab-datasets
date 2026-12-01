@@ -38,9 +38,22 @@ LABELS: dict[str, str] = {
     "outputs.code": "Code",
     "outputs.related_datasets": "Related datasets",
     "notes": "Notes",
+    "project": "Project",
+    # projects
+    "leader": "Project leader",
+    "members": "Members",
+    "slack.channels": "Slack channels",
+    "teams": "Teams",
+    "template": "Checklist version",
+    "answers": "Start questions",
+    "period.start": "Start",
+    "period.end": "End",
+    "linking_key_delete_by": "Delete linking key by",
+    "retired": "Retired",
 }
 
 GROUPS = ("slack", "collected", "content", "legal", "outputs")
+PROJECT_GROUPS = ("slack", "period", "answers", "items")
 
 Path = tuple[str, ...]
 
@@ -49,11 +62,11 @@ def label(path: str) -> str:
     return LABELS.get(path, path.split(".")[-1].replace("_", " ").capitalize())
 
 
-def fields(data: dict) -> dict[Path, Any]:
+def fields(data: dict, groups: tuple[str, ...] = GROUPS) -> dict[Path, Any]:
     """Split a record into fields: top-level keys, plus sub-keys of the groups."""
     out: dict[Path, Any] = {}
     for k, v in data.items():
-        if k in GROUPS and isinstance(v, dict):
+        if k in groups and isinstance(v, dict):
             for sk, sv in v.items():
                 out[(k, sk)] = sv
         else:
@@ -76,7 +89,7 @@ def unfields(flat: dict[Path, Any], order: list[str]) -> dict:
 def summarize_item(v: Any) -> str:
     """One-line description of a list item (e.g. a location or publication)."""
     if isinstance(v, dict):
-        bits = [str(v.get(k)) for k in ("kind", "title", "doi", "url", "path", "note") if v.get(k)]
+        bits = [str(v.get(k)) for k in ("kind", "title", "doi", "url", "path", "state", "date", "reference", "link", "note") if v.get(k)]
         if v.get("is_backup"):
             bits.append("(backup)")
         return " · ".join(bits) or "(empty)"
@@ -97,15 +110,15 @@ class Change:
         return isinstance(self.old, list) or isinstance(self.new, list)
 
 
-def diff(old: dict | None, new: dict | None) -> list[Change]:
-    a, b = fields(old or {}), fields(new or {})
+def diff(old: dict | None, new: dict | None, groups: tuple[str, ...] = GROUPS, labeler=label) -> list[Change]:
+    a, b = fields(old or {}, groups), fields(new or {}, groups)
     changes = []
     for path in list(dict.fromkeys([*a, *b])):
         va, vb = a.get(path), b.get(path)
         if va == vb:
             continue
         p = ".".join(path)
-        c = Change(p, label(p), va, vb)
+        c = Change(p, labeler(p), va, vb)
         if isinstance(va, list) or isinstance(vb, list):
             sa = [summarize_item(x) for x in va or []]
             sb = [summarize_item(x) for x in vb or []]
@@ -125,9 +138,9 @@ class MergeConflict(Exception):
         super().__init__(", ".join(".".join(p) for p in paths))
 
 
-def merge3(base: dict, theirs: dict, mine: dict, prefer_mine: bool = False) -> dict:
+def merge3(base: dict, theirs: dict, mine: dict, prefer_mine: bool = False, groups: tuple[str, ...] = GROUPS) -> dict:
     """Apply my changes (base -> mine) on top of theirs, field by field."""
-    fb, ft, fm = fields(base), fields(theirs), fields(mine)
+    fb, ft, fm = fields(base, groups), fields(theirs, groups), fields(mine, groups)
     all_paths = list(dict.fromkeys([*ft, *fm, *fb]))
     mine_changed = {p for p in all_paths if fb.get(p) != fm.get(p)}
     theirs_changed = {p for p in all_paths if fb.get(p) != ft.get(p)}
