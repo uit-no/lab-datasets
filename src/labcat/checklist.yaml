@@ -1,0 +1,878 @@
+# Checklist for research projects: start questions, items, help texts, links and email drafts.
+#
+# Maintained by hand (Matthias). Rules that keep old projects valid:
+# - An item `id` is permanent: never delete, rename or reuse it. If an item's meaning changes,
+#   add a new item and set `retired:` on the old one.
+# - Wording (labels, help, links) may change at any time; it applies to all projects.
+# - New items get `added: <version>`. When adding or retiring items, bump `version`.
+#   Projects keep the version they were created with until someone upgrades them.
+# - tests/test_checklist.py checks all of this (and that every link and figure exists).
+#
+# Conditions (`when`, `core`, `suggest[].when`) are maps of answer -> value or list of values;
+# all keys must match. Keys: the start question ids, and `route` (psych, psych_anon, health,
+# register). For `special`, a condition matches if any of the listed values is picked.
+#
+# Help texts are plain text: a blank line starts a paragraph, URLs and email addresses become
+# links, and a line "[figure: name.jpg]" shows static/help/name.jpg.
+
+version: 2026-12
+
+routes:
+  psych:
+    en: Psychology, not health research (IPS-REC and Sikt)
+    no: Psykologi, ikke helseforskning (IPS-REC og Sikt)
+  psych_anon:
+    en: Psychology, anonymous data only (IPS-REC)
+    no: Psykologi, kun anonyme data (IPS-REC)
+  health:
+    en: Health research (REK and Sikt)
+    no: Helseforskning (REK og Sikt)
+  register:
+    en: Health registry data only
+    no: Kun data fra helseregistre
+
+questions:
+  - id: personal_data
+    label: Will you collect or use personal data?
+    options: {"yes": "Yes (also pseudonymised data, e.g. with a linking key)", "no": "No, only anonymous data"}
+    help: |
+      Personal data is anything that can identify a person directly or indirectly: names, email
+      addresses, video and voice recordings, but also data with a participant code as long as a
+      linking key (koblingsnøkkel) exists somewhere. Most of our experiments collect personal data
+      in this sense.
+
+      Data are anonymous only if nobody, including you, can link them back to a person.
+    links: [sikt_personal_data]
+
+  - id: health_research
+    label: Is it medical or health research?
+    options: {"yes": "Yes", "no": "No", "unsure": "Not sure"}
+    help: |
+      Health research produces new knowledge about health and disease (Health Research Act § 2).
+      If it is, REK must approve the project. If it isn't, the department's ethics committee
+      (IPS-REC) reviews it. Brain stimulation and clinical investigations of medical devices may
+      fall under REK-KULMU.
+
+      If you are not sure, choose "Not sure": the first step is then to ask REK
+      (fremleggingsvurdering), and only after REK's answer apply to IPS-REC.
+
+      [figure: rek-vs-ips-rec.jpg]
+    links: [rek_need, rek_kulmu, ips_rec_page]
+
+  - id: registry_only
+    label: Does the project only use data already stored in health registries?
+    options: {"yes": "Yes, registry data only", "no": "No"}
+    help: |
+      Pure registry studies (e.g. data from Tromsøundersøkelsen or national health registries,
+      nothing collected from participants) follow their own route: no REK approval, but a legality
+      check by the faculty and approval from the registry's data access committee.
+    links: [uit_health_research]
+
+  - id: special
+    label: Does any of this apply?
+    multi: true
+    options:
+      bio: Biological samples (blood, saliva, …)
+      clinical: Clinical trial or medical device
+      sami: Sámi participants or Sámi health research
+    help: |
+      Usually none of these apply to our studies. Each of them adds approvals: a biobank for
+      samples, registration at ClinicalTrials.gov for clinical trials, and Sámi collective consent
+      for Sámi health research.
+    links: [sami_guidelines, sami_committee]
+
+links:
+  uit_quality_system:
+    title: UiT quality system for medical and health research
+    url: https://uit.no/ansatte/forskning/helseforskning/kvalitetssystem
+  uit_health_research:
+    title: UiT – medical and health research (for staff)
+    url: https://uit.no/ansatte/forskning/helseforskning
+  faculty_checklist:
+    title: Faculty checklist for health research projects (Word)
+    url: https://uit.no/Content/943821/cache=1793018829000/SJEKKLISTE%20FOR%20HELSEFORSKNINGSPROSJEKTER%20VED%20UIT%20NORGES%20ARKTISKE%20UNIVERSITET_030826.docx
+  uit_research_data:
+    title: UiT research data portal (data management plans, storage, archiving)
+    url: https://uit.no/forskning/forskningsdata
+  uit_infosec:
+    title: UiT management system for security and privacy (risk assessment, deviations)
+    url: https://uit.no/om/informasjonssikkerhet#kapittel_639080
+  uit_deviation_form:
+    title: Report a deviation in health research to FUF HF (nettskjema)
+    url: https://nettskjema.no/a/495551
+  uit_si_ifra:
+    title: Si ifra! (HSE deviations)
+    url: https://uit.no/si-ifra
+  rek_portal:
+    title: REK portal
+    url: https://rekportalen.no/rek/
+  rek_need:
+    title: REK – do I need to apply?
+    url: https://rekportalen.no/#hjem/s%C3%B8ke_REK
+  rek_kulmu:
+    title: REK-KULMU (medical devices, brain stimulation)
+    url: https://rekportalen.no/rek-kulmu/kliniske-utprovinger-av-medisinsk-utstyr-mdr/
+  ips_rec_page:
+    title: IPS-REC – ethics committee at the Department of Psychology
+    url: https://en.uit.no/research/ethics/art?p_document_id=723912
+  ips_rec_template_en:
+    title: IPS-REC application template (English, Word)
+    url: https://uit.no/Content/942001/cache=1790713364000/Template_IPS-REC_Application_English.docx
+  ips_rec_template_no:
+    title: IPS-REC application template (Norwegian, Word)
+    url: https://uit.no/Content/942002/cache=1790713381000/Template_IPS-REC_Application_Norsk.docx
+  sikt_notify:
+    title: Sikt – notification form for personal data
+    url: https://sikt.no/tjenester/personverntjenester-forskning/fylle-ut-meldeskjema-personopplysninger
+  sikt_personal_data:
+    title: Sikt – what is personal data?
+    url: https://sikt.no/en/personvernhandbok-forskning/what-personal-data
+  sami_guidelines:
+    title: Ethical guidelines for Sámi health research (PDF)
+    url: https://sametinget.no/_f/p1/i571848f4-8d9c-43b1-9771-e5f2a6cc38e2/etiske-retningslinjer-for-samisk-helseforskning.pdf
+  sami_committee:
+    title: Expert Ethical Committee for Sámi Health Research
+    url: https://sametinget.no/barnevern-helse-og-sosial/etiske-retningslinjer-for-samisk-helseforskning-og-kollektiv-samtykke/etisk-komite-for-samisk-helseforskning/
+  research_ethics_guidelines:
+    title: National research ethics guidelines (forskningsetikk.no)
+    url: https://www.forskningsetikk.no/en/guidelines/
+  nva:
+    title: NVA – Nasjonalt vitenarkiv
+    url: https://nva.sikt.no/
+  clinicaltrials:
+    title: ClinicalTrials.gov
+    url: https://clinicaltrials.gov/
+  teams_create:
+    title: Microsoft – create a team from scratch
+    url: https://support.microsoft.com/en-us/office/create-a-team-from-scratch-in-microsoft-teams-174adf5f-846b-4780-b765-de1a0a737e2b
+
+emails:
+  institute_leader:
+    en:
+      subject: "Approval of research project: {title}"
+      body: |
+        Dear {institute_leader},
+
+        I would like to ask for your approval to start the research project "{title}".
+
+        Project leader: {leader}
+        Planned period: {period}
+        Route: {route}
+
+        {summary}
+
+        The project checklist with the current status is attached (or see {export_url}).
+        Protocol: {link:protocol}
+        Data management plan: {link:dmp}
+
+        Best regards,
+        {me}
+    "no":
+      subject: "Godkjenning av forskningsprosjekt: {title}"
+      body: |
+        Hei {institute_leader},
+
+        Jeg ber om godkjenning for å starte forskningsprosjektet «{title}».
+
+        Prosjektleder: {leader}
+        Planlagt periode: {period}
+        Rute: {route}
+
+        {summary}
+
+        Sjekklisten for prosjektet med nåværende status ligger ved (eller se {export_url}).
+        Protokoll: {link:protocol}
+        Datahåndteringsplan: {link:dmp}
+
+        Med vennlig hilsen
+        {me}
+
+# Faculty items carry `faculty: true`; the export lists them in this file's order within each
+# phase, with `label.no` verbatim from the faculty checklist. Lab items go to the appendix.
+items:
+
+  # ---------------- before start ----------------
+  - id: teams
+    phase: before
+    label: {en: Set up Teams for the project, "no": Opprettet Teams for prosjektet}
+    core: true
+    fields: [link]
+    link_target: teams
+    extras: [member_emails]
+    help: |
+      All documents of the project (protocol, applications, approvals, consent forms, data) live
+      in Teams. Create a team for the project, or for a small project a channel in an existing
+      team, and paste the link here.
+
+      1. In Teams: Teams → Join or create a team → Create team → From scratch → Private.
+
+      2. Add Matthias as owner and the project members as members. Use "Copy emails" below and
+      paste the list into Teams' "Add members" box.
+
+      3. Copy the link: ⋯ next to the team name → Get link to team. Paste it into the field
+      below.
+
+      Link documents one by one in the checklist items as you upload them.
+    links: [teams_create]
+    added: 2026-12
+
+  - id: quality_system
+    phase: before
+    faculty: true
+    label:
+      en: Read the quality system for medical and health research
+      "no": Satt deg inn i Kvalitetssystem for medisinsk og helsefaglig forskning
+    core: false
+    help: |
+      The faculty's quality system describes roles, responsibilities and routines. Skim the parts
+      on the project leader's role and on deviations.
+    links: [uit_quality_system]
+    added: 2026-12
+
+  - id: inst_leader_pre
+    phase: before
+    faculty: true
+    label:
+      en: Approval from the head of department (instituttleder)
+      "no": Fått godkjenning fra instituttleder
+    core: true
+    fields: [date, link]
+    email: institute_leader
+    help: |
+      Every research project needs the head of department's approval before it starts (UiT's
+      routines for research projects, point 6.1.1). Send a short email with the project summary
+      and the checklist export; use the draft below. Save the answer in Teams and link it here.
+    links: [uit_quality_system]
+    added: 2026-12
+
+  - id: funding_budget
+    phase: before
+    faculty: true
+    label:
+      en: Applied for funding and made a budget
+      "no": Søkt finansiering og utarbeidet budsjett
+    core: false
+    suggest:
+      - {state: done, reason: "internal funding from the lab budget"}
+    fields: [link]
+    help: |
+      For internally funded projects (lab budget, FoU time), say so in the note. For external
+      funding, link the application and budget.
+    added: 2026-12
+
+  - id: protocol
+    phase: before
+    faculty: true
+    label:
+      en: Project description / protocol
+      "no": Utarbeidet prosjektbeskrivelse/protokoll
+    core: true
+    fields: [link]
+    help: |
+      The protocol describes aims, design, participants, procedures and analyses. A
+      preregistration or the method section of the ethics application usually works. Link the
+      document in Teams.
+    added: 2026-12
+
+  - id: dmp
+    phase: before
+    faculty: true
+    label:
+      en: Data management plan
+      "no": Utarbeidet en datahåndteringsplan
+    core: true
+    fields: [link]
+    help: |
+      Describe where data are stored, who has access, when the linking key is deleted, and how
+      data are shared (we usually share anonymised raw data openly). UiT's research data portal
+      has templates and advice.
+    links: [uit_research_data]
+    added: 2026-12
+
+  - id: other_assessments
+    phase: before
+    faculty: true
+    label:
+      en: Other assessments (user involvement, dissemination plan, innovation potential)
+      "no": Andre tilleggsvurderinger (f.eks. brukermedvirkning, formidlingsplan og innovasjonspotensial?
+    core: false
+    suggest:
+      - {state: not_relevant, reason: "basic research without user involvement or innovation potential"}
+    added: 2026-12
+
+  - id: risk_assessment
+    phase: before
+    faculty: true
+    label:
+      en: Classification, value and risk assessment (information security and privacy)
+      "no": Gjennomført klassifisering og verdivurdering, og risikovurdering (informasjonssikkerhet og personvern)
+    core: {personal_data: "yes"}
+    suggest:
+      - {when: {personal_data: "no"}, state: not_relevant, reason: "no personal data"}
+    fields: [link]
+    help: |
+      Classify the data (usually "red" or "yellow" for personal data) and assess what could go
+      wrong with storage and access. UiT's management system for security and privacy has the
+      templates.
+    links: [uit_infosec]
+    added: 2026-12
+
+  - id: consent_info
+    phase: before
+    faculty: true
+    label:
+      en: Consent form and information letter for participants
+      "no": Utformet samtykkeerklæring og informasjonsskriv til forskningsdeltakere
+    core: {personal_data: "yes"}
+    suggest:
+      - {when: {personal_data: "no"}, state: not_relevant, reason: "anonymous data; participants get information but no consent form is needed"}
+    fields: [link]
+    help: |
+      Say clearly what is collected, how long it is kept, that anonymised data will be shared
+      openly, and how participants can withdraw. Sikt has templates; REK and IPS-REC check these
+      documents closely.
+    links: [sikt_notify]
+    added: 2026-12
+
+  - id: participant_rights
+    phase: before
+    faculty: true
+    label:
+      en: Plan for safeguarding participants' rights
+      "no": Utformet plan for ivaretakelse av forskningsdeltakernes rettigheter
+    core: false
+    suggest:
+      - {when: {personal_data: "yes"}, state: done, reason: "covered by the information letter (withdrawal, access, contact)"}
+      - {when: {personal_data: "no"}, state: not_relevant, reason: "anonymous data"}
+    added: 2026-12
+
+  - id: rek_assessment
+    phase: before
+    label:
+      en: Asked REK whether the project needs REK approval (fremleggingsvurdering)
+      "no": Sendt fremleggingsvurdering til REK
+    when: {health_research: unsure}
+    core: true
+    fields: [date, reference, link]
+    help: |
+      Submit a short project description to REK through the REK portal and ask whether the
+      project falls under the Health Research Act. Wait for the answer before applying to
+      IPS-REC. If REK says it is health research, change the answer to "Is it health research?"
+      above to "Yes".
+
+      [figure: rek-vs-ips-rec.jpg]
+    links: [rek_portal, rek_need]
+    added: 2026-12
+
+  - id: rek_apply
+    phase: before
+    faculty: true
+    label:
+      en: REK approval
+      "no": Søkt forhåndsgodkjenning fra REK
+    core: {route: health}
+    suggest:
+      - {when: {route: [psych, psych_anon]}, state: not_relevant, reason: "not health research; reviewed by IPS-REC"}
+      - {when: {route: register}, state: not_relevant, reason: "registry study; protocol only sent to REK for archiving"}
+    fields: [date, reference, link]
+    due: null
+    help: |
+      Apply in the REK portal. REK assesses research ethics, consent and information letter. The
+      decision usually comes within a few weeks to months; save it in Teams and add the reference
+      (e.g. REK 812345).
+    links: [rek_portal]
+    added: 2026-12
+
+  - id: ips_rec
+    phase: before
+    label:
+      en: IPS-REC approval
+      "no": Godkjenning fra IPS-REC
+    when: {route: [psych, psych_anon]}
+    core: true
+    requires: [rek_assessment]
+    fields: [date, reference, link]
+    help: |
+      Fill in the IPS-REC template (English or Norwegian) and attach the information letter and
+      consent form, questionnaires or interview guides, and the data management plan. Email it to
+      research-ethics.ips@uit.no. For a revised application, highlight the changes; for a follow-up
+      project, give the number of the original application.
+
+      If REK might be relevant, apply only after REK has answered that the project is outside its
+      remit, and include REK's answer.
+
+      [figure: rek-vs-ips-rec.jpg]
+    links: [ips_rec_page, ips_rec_template_en, ips_rec_template_no]
+    added: 2026-12
+
+  - id: sikt
+    phase: before
+    faculty: true
+    label:
+      en: Notified the project to Sikt
+      "no": Meldt prosjektet til Sikt
+    core: {personal_data: "yes"}
+    suggest:
+      - {when: {personal_data: "no"}, state: not_relevant, reason: "anonymous data only"}
+    fields: [date, reference, link]
+    help: |
+      Fill in Sikt's notification form before you collect any data. Sikt assesses the legal basis
+      and asks follow-up questions; their assessment comes with an end date for the processing.
+      Add the reference number (e.g. 123456).
+    links: [sikt_notify]
+    added: 2026-12
+
+  - id: dpia
+    phase: before
+    faculty: true
+    label:
+      en: Data protection impact assessment (DPIA)
+      "no": Gjennomført personvernkonsekvensvurdering (DPIA)
+    core: false
+    suggest:
+      - {when: {personal_data: "yes"}, state: not_relevant, reason: "Sikt's assessment found that no DPIA is needed"}
+      - {when: {personal_data: "no"}, state: not_relevant, reason: "no personal data"}
+    fields: [link]
+    help: |
+      Sikt tells you in its assessment whether a DPIA is needed. For our typical studies it is
+      not. Confirm only once Sikt has answered.
+    added: 2026-12
+
+  - id: legality_check
+    phase: before
+    label:
+      en: Legality check by the faculty (FUF)
+      "no": Lovlighetskontroll (FUF)
+    when: {route: [health, register]}
+    core: true
+    requires: [rek_apply]
+    fields: [date, link]
+    help: |
+      New since the Health Research Act changed on 1 November 2026: a lawyer at FUF checks that
+      the project meets the legal requirements and gives a statement to the head of department.
+      Until 11 January 2027, the head of department does this check.
+    links: [uit_health_research]
+    added: 2026-12
+
+  - id: dpu
+    phase: before
+    label:
+      en: Approval of data access (DPU or similar committee)
+      "no": Godkjent tilgjengeliggjøring av data (DPU e.l.)
+    when: {route: register}
+    core: true
+    requires: [legality_check]
+    fields: [date, reference, link]
+    help: |
+      For registry studies, the registry's data access committee (for the population studies:
+      DPU at ISM) decides on access to the data. Attach FUF's statement.
+    links: [uit_health_research]
+    added: 2026-12
+
+  - id: protocol_rek_archive
+    phase: before
+    label:
+      en: Protocol sent to REK for archiving
+      "no": Protokoll sendt til REK for arkivering
+    when: {route: register}
+    core: true
+    fields: [date, link]
+    help: |
+      Registry studies no longer need REK approval, but the protocol must be sent to REK for
+      archiving before the data are processed.
+    links: [rek_portal]
+    added: 2026-12
+
+  - id: inst_leader_final
+    phase: before
+    label:
+      en: Final approval from the head of department
+      "no": Endelig godkjenning fra instituttleder
+    when: {route: health}
+    core: true
+    requires: [legality_check]
+    fields: [date, link]
+    help: |
+      Based on the legality check, the head of department gives the final approval. Only then
+      can the project start.
+    added: 2026-12
+
+  - id: other_bodies
+    phase: before
+    faculty: true
+    label:
+      en: Approval from other bodies (Helsedirektoratet, Statens legemiddelverk, …)
+      "no": Søkt godkjenning fra evt. andre aktuelle instanser (Helsedirektoratet, Statens legemiddelverk, m.v.)
+    core: {special: clinical}
+    suggest:
+      - {state: not_relevant, reason: "no other approvals needed"}
+    fields: [date, reference, link]
+    added: 2026-12
+
+  - id: sami_consent
+    phase: before
+    faculty: true
+    label:
+      en: Sámi collective consent (for Sámi health research)
+      "no": Ved samisk helseforskning, innhentet et samisk, kollektivt samtykke.
+    core: {special: sami}
+    suggest:
+      - {state: not_relevant, reason: "no Sámi health research"}
+    fields: [date, link]
+    help: |
+      Sámi health research needs collective consent from the Expert Ethical Committee for Sámi
+      Health Research, in addition to REK or IPS-REC.
+    links: [sami_guidelines, sami_committee]
+    added: 2026-12
+
+  - id: clinicaltrials
+    phase: before
+    faculty: true
+    label:
+      en: Registered at ClinicalTrials.gov (clinical studies)
+      "no": Ved kliniske studier, registrert prosjektet i ClinicalTrials.gov
+    core: {special: clinical}
+    suggest:
+      - {state: not_relevant, reason: "not a clinical study"}
+    fields: [reference, link]
+    links: [clinicaltrials]
+    added: 2026-12
+
+  - id: contracts_need
+    phase: before
+    faculty: true
+    label:
+      en: Clarified the need for contracts/agreements
+      "no": Avklare behov for kontrakter/avtaler i prosjektet
+    core: false
+    suggest:
+      - {state: done, reason: "no external partners; no contracts needed"}
+    added: 2026-12
+
+  - id: contracts_signed
+    phase: before
+    faculty: true
+    label:
+      en: Signed contracts/agreements according to UiT's guidelines (BOA)
+      "no": Signert kontrakter/avtaler i henhold til UiTs retningslinjer for BOA
+    core: false
+    suggest:
+      - {state: not_relevant, reason: "no contracts needed"}
+    fields: [link]
+    added: 2026-12
+
+  # ---------------- running ----------------
+  - id: consent_collected
+    phase: running
+    faculty: true
+    label:
+      en: Collected consent from participants
+      "no": Innhentet samtykke fra forskningsdeltagere
+    core: false
+    suggest:
+      - {when: {personal_data: "no"}, state: not_relevant, reason: "anonymous data"}
+    help: |
+      Store signed consent forms (or electronic consent) as described in the data management
+      plan, separately from the data.
+    added: 2026-12
+
+  - id: data_collected
+    phase: running
+    faculty: true
+    label:
+      en: Collected the research data
+      "no": Innhentet forskningsdata
+    core: false
+    help: |
+      Confirm when data collection is finished, and link the dataset(s) in the catalog to this
+      project.
+    added: 2026-12
+
+  - id: approval_conditions
+    phase: running
+    faculty: true
+    label:
+      en: Followed the conditions in the REK approval
+      "no": Fulgt opp vilkårene i REK-godkjenningen
+    core: false
+    suggest:
+      - {when: {route: [psych, psych_anon]}, state: not_relevant, reason: "no REK approval (conditions from IPS-REC are followed)"}
+      - {when: {route: register}, state: not_relevant, reason: "no REK approval"}
+    added: 2026-12
+
+  - id: sikt_advice
+    phase: running
+    faculty: true
+    label:
+      en: Followed the advice in Sikt's assessment
+      "no": Fulgt opp rådene i Sikt-vurderingen
+    core: false
+    suggest:
+      - {when: {personal_data: "no"}, state: not_relevant, reason: "no Sikt notification"}
+    added: 2026-12
+
+  - id: other_conditions
+    phase: running
+    faculty: true
+    label:
+      en: Followed the conditions in any other approvals
+      "no": Fulgt opp vilkårene i evt. andre godkjenninger
+    core: false
+    suggest:
+      - {state: not_relevant, reason: "no other approvals"}
+    added: 2026-12
+
+  - id: changes_reported
+    phase: running
+    faculty: true
+    label:
+      en: Checked for significant changes and reported them (budget, REK, Sikt, protocol, project leader, DMP, risk assessment)
+      "no": Vurdert om prosjektet har gjennomgått vesentlige endringer og meldt ifra om endringer (herunder; budsjett, REK, Sikt, prosjektprotokoll, endring av prosjektleder, datahåndteringsplan, risikovurdering e.l.)
+    core: true
+    fields: [date]
+    due: "period.start + 1 year"
+    repeat: 1 year
+    help: |
+      Once a year while the project runs: has anything changed that REK, IPS-REC or Sikt must
+      know about (new measures, more participants, longer period, new project leader, new
+      storage)? Report changes before you make them. Then set the date here; the app reminds you
+      again in a year.
+    links: [rek_portal, sikt_notify]
+    added: 2026-12
+
+  - id: contracts_revised
+    phase: running
+    faculty: true
+    label:
+      en: Revised collaboration agreements/contracts
+      "no": Revidert samarbeidsavtaler/kontrakter
+    core: false
+    suggest:
+      - {state: not_relevant, reason: "no contracts"}
+    added: 2026-12
+
+  - id: team_training
+    phase: running
+    faculty: true
+    label:
+      en: Everyone working on the project (students, other researchers) has the necessary competence and training in health research law, research ethics and privacy
+      "no": Sørget for at alle som arbeider med prosjektet, for eksempel studenter eller andre forskere, har nødvendig kompetanse og har fått opplæring i helseforskningsloven, forskningsetikk og personvern
+    core: false
+    help: |
+      New members (students, assistants) should know the consent procedure, where data may be
+      stored, and the research ethics guidelines.
+    links: [research_ethics_guidelines]
+    added: 2026-12
+
+  - id: deviation_knowledge
+    phase: running
+    faculty: true
+    label:
+      en: Everyone knows how to handle deviations (health research, HSE, privacy/information security)
+      "no": Sørget for at alle som arbeider med prosjektet har nødvendig kunnskap om håndtering av avvik i helseforskning, HMS og personvern/informasjonssikkerhet.
+    core: false
+    help: |
+      Deviations in health research are reported to FUF HF (nettskjema), HSE deviations through
+      Si ifra!, and information security or privacy deviations to ITA.
+    links: [uit_deviation_form, uit_si_ifra, uit_infosec]
+    added: 2026-12
+
+  - id: storage_per_dmp
+    phase: running
+    faculty: true
+    label:
+      en: Research data are stored according to the data management plan and UiT's rules
+      "no": Sørget for at forskningsdata blir oppbevart i henhold til datahåndteringsplanen og UiTs regelverk for forskning
+    core: false
+    added: 2026-12
+
+  - id: infosec_guidelines
+    phase: running
+    faculty: true
+    label:
+      en: Followed the guidelines for information security, privacy and research ethics
+      "no": Fulgt retningslinjer for informasjonssikkerhet, personvern og forskningsetiske normer
+    core: false
+    links: [uit_infosec, research_ethics_guidelines]
+    added: 2026-12
+
+  - id: participant_rights_kept
+    phase: running
+    faculty: true
+    label:
+      en: Safeguarded participants' rights (withdrawing consent, access, …)
+      "no": Ivaretatt forskningsdeltakernes rettigheter i prosjektet (rett til å trekke samtykke, innsyn m.m.)
+    core: false
+    suggest:
+      - {when: {personal_data: "no"}, state: not_relevant, reason: "anonymous data"}
+    added: 2026-12
+
+  - id: funder_reports
+    phase: running
+    faculty: true
+    label:
+      en: Sent the required reports to funders
+      "no": Sendt nødvendige rapporter til finansieringskilder
+    core: false
+    suggest:
+      - {state: not_relevant, reason: "no external funding"}
+    added: 2026-12
+
+  - id: nva_registered
+    phase: running
+    faculty: true
+    label:
+      en: Registered publications in NVA (Nasjonalt vitenarkiv)
+      "no": Registrert publikasjoner i Nasjonalt vitenarkiv (NVA)
+    core: false
+    links: [nva]
+    added: 2026-12
+
+  # ---------------- closing ----------------
+  - id: rek_final_report
+    phase: closing
+    faculty: true
+    label:
+      en: Sent the final report to REK
+      "no": Sendt sluttmelding til REK
+    core: {route: [health, register]}
+    suggest:
+      - {when: {route: [psych, psych_anon]}, state: not_relevant, reason: "no REK approval"}
+    fields: [date, link]
+    due: "period.end + 6 months"
+    help: |
+      Send the final report (sluttmelding) through the REK portal after the project ends. Also
+      required for registry studies.
+    links: [rek_portal]
+    added: 2026-12
+
+  - id: sikt_closed
+    phase: closing
+    faculty: true
+    label:
+      en: Closed the project at Sikt
+      "no": Avsluttet prosjektet hos Sikt
+    core: {personal_data: "yes"}
+    suggest:
+      - {when: {personal_data: "no"}, state: not_relevant, reason: "no Sikt notification"}
+    fields: [date]
+    due: "period.end"
+    help: |
+      Sikt asks for confirmation at the end date in its assessment. If the project runs longer,
+      report the new end date to Sikt before it is reached.
+    links: [sikt_notify]
+    added: 2026-12
+
+  - id: ips_rec_closed
+    phase: closing
+    label:
+      en: Told IPS-REC that the project has ended (if required by the approval)
+      "no": Meldt avslutning til IPS-REC (hvis vedtaket krever det)
+    when: {route: [psych, psych_anon]}
+    core: false
+    suggest:
+      - {state: not_relevant, reason: "the IPS-REC approval does not ask for a final report"}
+    added: 2026-12
+
+  - id: storage_and_deletion_plan
+    phase: closing
+    faculty: true
+    label:
+      en: Secured storage of consent forms and research data according to the REK decision, with a plan for deletion after five years
+      "no": Sikret lagring av samtykkeerklæringer og forskningsdata i henhold til vedtak fra REK, og utarbeidet plan for sletting etter fem år.
+    core: {personal_data: "yes"}
+    suggest:
+      - {when: {personal_data: "no"}, state: not_relevant, reason: "anonymous data"}
+    fields: [link]
+    help: |
+      In our lab, data are kept and shared; only the linking key is deleted (see "Linking key
+      deleted"). Consent forms are kept as long as the approval requires. Set the date for
+      deleting the linking key on the project page.
+    added: 2026-12
+
+  - id: nva_checked
+    phase: closing
+    faculty: true
+    label:
+      en: Checked that all publications of the project are registered in NVA
+      "no": Sjekket at alle publikasjoner i prosjektet er registrert i NVA
+    core: false
+    links: [nva]
+    added: 2026-12
+
+  - id: funder_final_report
+    phase: closing
+    faculty: true
+    label:
+      en: Sent the final report to funders, partners etc.
+      "no": Sendt sluttrapport til finansieringskilder, samarbeidspartnere e.l.
+    core: false
+    suggest:
+      - {state: not_relevant, reason: "no external funding or partners"}
+    added: 2026-12
+
+  - id: anonymise_or_delete
+    phase: closing
+    faculty: true
+    label:
+      en: Deleted, anonymised or secured the data for long-term storage according to the DMP
+      "no": Vurder sletting/anonymisere/sikre for sikker langtidslagring i henhold til datahåndteringsplan
+    core: false
+    suggest:
+      - {when: {personal_data: "yes"}, state: done, reason: "data anonymised by deleting the linking key; anonymised data kept and shared"}
+      - {when: {personal_data: "no"}, state: done, reason: "data were anonymous from the start; kept and shared"}
+    added: 2026-12
+
+  - id: linking_keys_deleted
+    phase: closing
+    faculty: true
+    label:
+      en: Deleted the linking key(s)
+      "no": Slettet koblingsnøkler
+    core: {personal_data: "yes"}
+    suggest:
+      - {when: {personal_data: "no"}, state: not_relevant, reason: "no linking key"}
+    fields: [date]
+    due: "linking_key_delete_by"
+    help: |
+      Delete the linking key (the list connecting participant codes to names or emails) by the
+      date given in the approvals. After that, the data are anonymous.
+    added: 2026-12
+
+  - id: bio_destroyed
+    phase: closing
+    faculty: true
+    label:
+      en: Destroyed biological material
+      "no": Destruert biologisk materiale
+    core: {special: bio}
+    suggest:
+      - {state: not_relevant, reason: "no biological material"}
+    fields: [date]
+    added: 2026-12
+
+  - id: data_archived
+    phase: closing
+    faculty: true
+    label:
+      en: Archived the research data (or only metadata) in a trusted research data archive
+      "no": Arkivert forskningsdata eller ev. kun metadata i et pålitelig forskningsdataarkiv
+    core: true
+    fields: [link]
+    help: |
+      E.g. OSF, Zenodo or OpenNeuro. Add the archive as a storage location of the dataset in the
+      catalog as well.
+    links: [uit_research_data]
+    added: 2026-12
+
+  - id: registry_final_report
+    phase: closing
+    faculty: true
+    label:
+      en: Sent the final report to any relevant registries
+      "no": Sendt sluttmelding til evt. aktuelle registre
+    core: {route: register}
+    suggest:
+      - {state: not_relevant, reason: "no registry data"}
+    fields: [date]
+    added: 2026-12
