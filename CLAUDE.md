@@ -1,4 +1,3 @@
-- when fixing bugs, do it on a separate branch fix/<branchname>
 - make short, logical commits
 - commit messages should be short as well, max 2 sentences
 - commit messages should have linebreaks at 80 chars
