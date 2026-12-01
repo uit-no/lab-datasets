@@ -255,6 +255,7 @@ class Project(Model):
     period: Period = Period()
     linking_key_delete_by: Annotated[dt.date | None, BeforeValidator(_blank_to_none)] = None
     items: dict[str, ItemState] = {}
+    dmp: dict[str, str | list[str]] = {}  # data management plan: question id -> answer (see dmp.yaml)
     notes: OptStr = None
     retired: bool = False
 

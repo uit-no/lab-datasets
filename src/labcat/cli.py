@@ -8,7 +8,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import checklist, reminders
+from . import checklist, dmp, reminders
 from .config import load_settings
 from .gitrepo import GitRepo
 from .models import Dataset, Person
@@ -76,6 +76,9 @@ def main(argv: list[str] | None = None) -> None:
         for msg in checklist.problems(checklist.load()):
             problems.setdefault("checklist.yaml (app)", "")
             problems["checklist.yaml (app)"] += msg + "; "
+        for msg in dmp.problems(dmp.load()):
+            problems.setdefault("dmp.yaml (app)", "")
+            problems["dmp.yaml (app)"] += msg + "; "
         for f, msg in problems.items():
             print(f"✗ {f}: {msg}")
         print(f"{len(cat.datasets)} datasets, {len(cat.projects)} projects, {len(problems)} files with problems")

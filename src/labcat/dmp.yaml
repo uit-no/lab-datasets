@@ -1,0 +1,322 @@
+# Data management plan: UiT's template for employees (version 21.03.2024), as a form.
+#
+# Source: https://uit.no/forskning/forskningsdata (DMP_template_employees / DHP_mal_tilsette).
+# Labels and guidance are UiT's wording (English and nynorsk). `default` is OUR LAB's usual
+# answer, offered as a suggestion that people take over with one click and then adapt.
+# Placeholders in defaults: {leader}, {members}, {institution}, {department}.
+#
+# Question ids are permanent (projects store answers by id): never rename or reuse one.
+# tests/test_dmp.py checks this against tests/dmp_ids.txt.
+
+version: "2024-03-21"
+
+title:
+  en: Data Management Plan for employees at UiT
+  "no": Datahandteringsplan for tilsette ved UiT
+
+intro:
+  en: |
+    This plan must not contain personal / sensitive information. For feedback, you may send the
+    completed plan to researchdata@hjelp.uit.no. The guidelines for research data management at
+    UiT are found in the Principles and guidelines for research data management at UiT (UiT
+    guidelines).
+  "no": |
+    Denne planen bør ikkje innehalda personleg/sensitiv informasjon. For hjelp og tilbakemelding
+    på planen ta kontakt med researchdata@hjelp.uit.no. Reglar for handtering av forskingsdata ved
+    UiT er forankra i Prinsipper og retningslinjer for forvaltning av forskningsdata ved UiT (UiTs
+    retningsliner).
+
+links:
+  - {title: UiT research data portal (Forskingsdataportalen), url: "https://uit.no/forskning/forskningsdata"}
+  - {title: Principles and guidelines for research data management at UiT (PDF), url: "https://intranett.uit.no/Content/532111/cache=20170109133727/Principles%20and%20guidelines%20for%20research%20management%20at%20UiT_010917.pdf"}
+  - {title: DataverseNO – deposit guidelines, url: "https://site.uit.no/dataverseno/deposit/"}
+
+# Section "Project details": most of it comes from the project itself (see dmp.py); these are the
+# questions that are not on the project page.
+sections:
+  - id: project
+    label: {en: Project details, "no": Prosjektinformasjon}
+    questions:
+      - id: project_number
+        short: Project number
+        label: {en: "Project name and number:", "no": "Prosjektnummer og -namn:"}
+        kind: line
+        help:
+          en: The project name is taken from the project. Add a project number if there is one (e.g. from the funder or Eutro).
+      - id: larger_project
+        short: Part of a larger project
+        label: {en: "Is the project part of larger project? If yes, specify project name and number:", "no": "Del av større prosjekt? I så fall spesifiser prosjektnamn og -nummer:"}
+        kind: line
+        default: {en: "No.", "no": "Nei."}
+      - id: affiliation
+        short: Affiliation
+        label: {en: "Affiliation (faculty and institute):", "no": "Tilknyting (fakultet og institutt):"}
+        kind: line
+        default: {en: "{department}, {institution}", "no": "{department}, {institution}"}
+      - id: funding
+        short: Funding
+        label: {en: "Funding:", "no": "Finansiering:"}
+        kind: checks
+        options:
+          uit_time: {en: "UiT funding: working hours and equipment", "no": "UiT-finansiert: arbeidstid og utstyr"}
+          uit_direct: {en: "UiT funding: direct project funding", "no": "UiT-finansiert: direkte prosjektfinansiering"}
+          external: {en: "External funding. If so, specify funder:", "no": "Eksternt finansiert. I så fall, spesifiser finansiør:"}
+        help:
+          en: Check one or more. For external funding, name the funder below.
+      - id: funder
+        short: Funder
+        label: {en: "Funder (if externally funded):", "no": "Finansiør (ved ekstern finansiering):"}
+        kind: line
+
+  - id: responsibilities
+    label: {en: Responsibilities and rights, "no": Ansvar og rettigheiter}
+    questions:
+      - id: resp_plan
+        short: Responsible for the plan
+        label: {en: Who is responsible for follow-up and revision of this data management plan?, "no": Kven er ansvarleg for oppfølging og ev. revidering av datahandteringsplanen?}
+        help:
+          en: Normally the principal investigator, according to section 4.1 of the UiT guidelines.
+          "no": I utgangspunktet er dette prosjektleiar i samsvar med pkt. 4.1 i UiTs retningsliner.
+        default: {en: "{leader} (project leader).", "no": "{leader} (prosjektleder)."}
+      - id: resp_activities
+        short: Responsible for each activity
+        label: {en: Who is responsible for each activity?, "no": Kven er ansvarleg for kvar aktivitet?}
+        help:
+          en: May vary for collection, documentation, archiving etc.
+          "no": Kan vera ulikt for innsamling, dokumentering, arkivering osb.
+        default:
+          en: "{leader} is responsible for documentation and archiving. Data collection is done by the project members ({members})."
+          "no": "{leader} er ansvarlig for dokumentasjon og arkivering. Datainnsamlingen gjøres av prosjektmedlemmene ({members})."
+      - id: resp_collaborators
+        short: External collaborators
+        label: {en: How will responsibilities be distributed among possible external collaborators? Will there be a separate agreement on this?, "no": Korleis vil ansvar bli fordelt på ev. samarbeidspartnarar? Vil det bli utarbeidd ein eigen avtale for dette?}
+        help:
+          en: A separate agreement may be necessary e.g. for commercial collaboration.
+          "no": Eigen avtale vil vera relevant t.d. ved samarbeid med næringsliv.
+        default: {en: "No external collaborators; no agreement needed.", "no": "Ingen eksterne samarbeidspartnere; ingen avtale nødvendig."}
+      - id: rights_manage
+        short: Right to manage the data
+        label: {en: Who has the right to manage the data?, "no": Kven har rettigheiter til å handtera dataa?}
+        help:
+          en: Usually several members of the project group, but not necessarily all members. Manage means collect, structure, revise, process, etc.
+          "no": I utgangspunktet medlemer av prosjektgruppa og ev. samarbeidspartnarar, men ikkje nødvendigvis alle. Handtering inneber innsamling, strukturering, oppfølging ved revidering/nye versjonar osb.
+        default: {en: "The project members: {members}.", "no": "Prosjektmedlemmene: {members}."}
+      - id: access
+        short: Access during the project
+        label: {en: Who can access the data during the project period?, "no": Kven har tilgang til dataa i prosjektperioden?}
+        help:
+          en: Here, access means use (e.g. view or download), but not manage.
+          "no": Tilgang inneber å kunna bruka dataa (t.d. lesa og lasta ned), men ikkje å handtera dei.
+        default:
+          en: "The project members. Only {leader} has access to the linking key."
+          "no": "Prosjektmedlemmene. Bare {leader} har tilgang til koblingsnøkkelen."
+      - id: ownership
+        short: Ownership
+        label: {en: Who has ownership of the data?, "no": Kven har eigarskap til dataa?}
+        help:
+          en: Normally UiT, unless ownership has been agreed on differently e.g. with external collaborators.
+          "no": Som hovudregel UiT, om ikkje anna er avtalt, t.d. med samarbeidspartnarar.
+        default: {en: "UiT The Arctic University of Norway.", "no": "UiT Norges arktiske universitet."}
+
+  - id: collection
+    label: {en: Collecting/generating data, "no": Innsamling/generering eller gjenbruk av data}
+    questions:
+      - id: existing_data
+        short: Existing data
+        label: {en: "Are there any existing data (internal or external) on the topic? If yes, how can they be integrated and reused in the project?", "no": "Sjekk om det finst data om emnet frå før som kan integrerast og gjenbrukast i prosjektet. Forklar korfor du skal bruka / ikkje bruka eksisterande data."}
+        help:
+          en: Check the lab's dataset catalog and open archives (OSF, OpenNeuro) for data you could reuse.
+      - id: data_kind
+        short: Kind of data and sources
+        label: {en: "What kind of data will be collected/generated (e.g. observations, simulations, interviews)? What are the sources (e.g. corpora or other raw data)?", "no": "Kva slags nye data skal samlast inn/genererast (t.d. observasjonar, simuleringar, intervju)? Før òg opp eventuell(e) kjelde(r) (t.d. korpus eller eksisterande data)."}
+      - id: data_type
+        short: Type of data and classification
+        label: {en: "What type of data will be collected/generated (e.g. text, image, numerical data, sound)? At UiT, all information is classified into four confidentiality classes: specify the class for each type of data.", "no": "Kva slags type data er det (t.d. tekst, bilete, numeriske data, lyd, osb.)? Ved UiT skal all informasjon klassifiserast i høve til fire konfidensialitetsklassar. Spesifiser konfidensialitetsklasse for kvar type data."}
+        help:
+          en: "UiT's classes are open, internal, confidential and strictly confidential (åpen, intern, fortrolig, strengt fortrolig). See the storage services page for which storage is allowed for which class: https://uit.no/forskning/forskningsdata/art?p_document_id=764020"
+      - id: methods
+        short: Standards and methods
+        label: {en: What standards and methods will be used for data collection/generating?, "no": Kva standardar og metodar vil bli brukte til innsamling/generering?}
+      - id: when
+        short: When
+        label: {en: When will the data be collected/generated?, "no": Når vil innsamling/generering bli gjord?}
+        help:
+          en: The project period is filled in from the project; describe the data collection itself here.
+      - id: equipment
+        short: Extra hardware or software
+        label: {en: Is there need for extra hardware or software?, "no": Er det behov for ekstra utstyr eller programvare i samband med innsamling/generering?}
+        default: {en: "No, the lab's existing equipment and software are used.", "no": "Nei, laboratoriets eksisterende utstyr og programvare brukes."}
+      - id: expertise
+        short: Special expertise
+        label: {en: Is there need for special expertise for collecting/generating data?, "no": Er det behov for spesialistekspertise i samband med innsamling/generering?}
+        default: {en: "No, the project members are trained in the methods used.", "no": "Nei, prosjektmedlemmene har opplæring i metodene som brukes."}
+
+  - id: documentation
+    label: {en: Documentation and metadata, "no": Dokumentasjon og metadata}
+    help:
+      en: See the Deposit Guidelines for DataverseNO. This section applies for all kinds of research projects. Good documentation is crucial for your data to be understandable and reusable also in the long term, independently of whether the data will be shared or not.
+      "no": Jamfør Deposit Guidelines for DataverseNO. Denne bolken gjeld alle typar forskingsprosjekt. God dokumentasjon er viktig for rett forståing og tolking av data også på lang sikt, uavhengig av om data skal delast eller ikkje.
+    questions:
+      - id: documentation
+        short: Documentation
+        label: {en: How will the data be documented so that they are comprehensible and reusable for yourself and others also in the long term?, "no": "Korleis skal dataa dokumenterast, slik at du og andre kan forstå og bruke dei også på lang sikt?"}
+        help:
+          en: According to best practice, research data should be documented in a ReadMe file which explains column headings, abbreviations etc.
+          "no": God praksis inneber å dokumentere dataa i ei ReadMe-fil, der ein forklarer t.d. kolonneoverskrifter og forkortingar.
+        default:
+          en: "Each dataset gets a README file describing the experiment, the variables, column headings, units and abbreviations. The code for preprocessing and analysis is kept and shared with the data. The dataset is registered in the research group's dataset catalog."
+          "no": "Hvert datasett får en README-fil som beskriver eksperimentet, variablene, kolonneoverskrifter, enheter og forkortelser. Koden for preprosessering og analyse tas vare på og deles sammen med dataene. Datasettet registreres i forskningsgruppens datasettkatalog."
+      - id: metadata
+        short: Metadata standards
+        label: {en: What kind of metadata standard(s) will be used?, "no": Kva metadatastandard(ar) vil bli brukt(e)?}
+        help:
+          en: "Both open and restricted data have to be provided with metadata according to section 4.6 in the UiT guidelines. Some academic fields have established metadata standards, whereas other fields do not. Examine best practice in your field; overview: https://www.dcc.ac.uk/guidance/standards/metadata"
+        default:
+          en: "EEG, MEG, MRI and eye-tracking data are organised according to BIDS (Brain Imaging Data Structure), including its JSON sidecar metadata. Other data are described in the README and a data dictionary."
+          "no": "EEG-, MEG-, MR- og eyetracking-data organiseres etter BIDS (Brain Imaging Data Structure), med BIDS sine JSON-metadatafiler. Andre data beskrives i README-filen og en dataordbok."
+      - id: formats
+        short: File formats
+        label: {en: What file format(s) will be used?, "no": Kva filformat blir brukt(e)?}
+        default:
+          en: "Open, non-proprietary formats where possible: CSV/TSV for tabular data, BIDS-compatible formats (e.g. BrainVision, EDF, NIfTI) for physiological and imaging data, plain text or Markdown for documentation."
+          "no": "Åpne formater der det er mulig: CSV/TSV for tabelldata, BIDS-kompatible formater (f.eks. BrainVision, EDF, NIfTI) for fysiologiske data og bildedata, ren tekst eller Markdown for dokumentasjon."
+      - id: folders
+        short: Folder structure and file names
+        label: {en: What kind of folder structure and filename conventions will be used?, "no": Kva slags mappestruktur og filnamnkonvensjonar blir brukte?}
+        default:
+          en: "The BIDS folder structure and file names for raw data (sub-<code>/…). Derived data, code and documentation are kept in separate folders (derivatives/, code/, docs/)."
+          "no": "BIDS-mappestruktur og -filnavn for rådata (sub-<kode>/…). Avledede data, kode og dokumentasjon ligger i egne mapper (derivatives/, code/, docs/)."
+      - id: software
+        short: Special software
+        label: {en: Is special software for reading/interpreting the data necessary?, "no": Trengst det spesiell programvare for å lesa/tolka dataa?}
+        default: {en: "No; all formats can be read with open-source software (e.g. Python, R, MNE).", "no": "Nei; alle formatene kan leses med åpen programvare (f.eks. Python, R, MNE)."}
+
+  - id: storage
+    label: {en: Storage and preservation during the project, "no": Lagring og bevaring i prosjektperioden}
+    questions:
+      - id: storage
+        short: Storage and backup
+        label: {en: "What are the procedures for storage and backup, and where will this be done?", "no": "Kva er prosedyrane for lagring og tryggleikskopiar, og kor blir dette gjort?"}
+        help:
+          en: "Check that the storage is approved for the confidentiality class of the data (see UiT's storage services: https://uit.no/forskning/forskningsdata/art?p_document_id=764020)."
+        default:
+          en: "Data are stored on UiT's storage in the project's Teams/SharePoint site, which is backed up by UiT. The linking key is stored separately from the data, with access only for the project leader."
+          "no": "Dataene lagres på UiTs lagring i prosjektets Teams/SharePoint-område, som sikkerhetskopieres av UiT. Koblingsnøkkelen lagres atskilt fra dataene, med tilgang bare for prosjektlederen."
+      - id: backup_responsible
+        short: Responsible for backup
+        label: {en: Who is responsible for backup and restoring the data?, "no": Kven er ansvarleg for tryggleikskopiar og ev. gjenoppretting?}
+        help:
+          en: For projects run exclusively at UiT, this will be the UiT IT Department, provided that UiT facilities are used for storage.
+          "no": Dette vil vera ITA ved reine UiT-prosjekt, men føreset då lagring på UiT-område.
+        default: {en: "UiT's IT department (ITA), since the data are stored on UiT's systems.", "no": "UiTs IT-avdeling (ITA), siden dataene lagres på UiTs systemer."}
+      - id: size
+        short: Expected size
+        label: {en: What is the expected file size for the data?, "no": Kva er venta filstorleik på dataa?}
+      - id: capacity
+        short: Sufficient storage
+        label: {en: "Do you have sufficient storage facilities, or do you need extra services?", "no": "Disponerer du over nok lagringsressursar, eller har du behov for ekstra tenester?"}
+        default: {en: "Yes, UiT's standard storage is sufficient.", "no": "Ja, UiTs standard lagring er tilstrekkelig."}
+      - id: field
+        short: Transfer from the field
+        label: {en: "If collecting data in the field (out of office), how will the data be safely transferred from the field to the main storage unit?", "no": "Ved feltarbeid, korleis blir sikker flytting av data frå feltinnsamling til hovudlagringssystem teke hand om?"}
+        default: {en: "Not relevant; the data are collected in the lab at UiT.", "no": "Ikke relevant; dataene samles inn i laboratoriet ved UiT."}
+
+  - id: archiving
+    label: {en: Archiving and sharing, "no": Arkivering og deling}
+    help:
+      en: According to section 2 in the UiT guidelines, UiT shall as a rule have access to use all research data generated at the institution.
+      "no": I samsvar med pkt. 2 i UiTs retningsliner skal UiT som hovudregel ha tilgang til bruk av alle forskingsdata genererte ved institusjonen.
+    questions:
+      - id: preserve
+        short: Preserved and destroyed data
+        label: {en: "Which data will be preserved, and which will be destroyed at the end of the project?", "no": "Kva data skal bevarast, og kva data skal destruerast etter prosjektslutt?"}
+        default:
+          en: "The linking key is deleted at the end of the project, at the date given in the approvals. Consent forms are kept as long as the approvals require. All other data are kept, in anonymised form."
+          "no": "Koblingsnøkkelen slettes ved prosjektslutt, på datoen som er gitt i godkjenningene. Samtykkeerklæringer oppbevares så lenge godkjenningene krever. Alle andre data bevares i anonymisert form."
+      - id: long_term
+        short: Long-term preservation
+        label: {en: "Will (a selection of) the data be long-term preserved, and how is this decided?", "no": "Skal dataa langtidsbevarast, og i så fall korleis blir det avgjort kva som skal bevarast?"}
+        help:
+          en: According to section 4.2 in the UiT guidelines, researchers have to assess the long-term value of their data, and describe how they will be managed.
+          "no": I samsvar med pkt. 4.2 i UiTs retningsliner skal forskaren vurdera kva data som kan ha verdi på lang sikt, og korleis desse skal forvaltast.
+        default:
+          en: "Yes. The anonymised raw data, together with documentation and code, are preserved long-term in an open archive, since they can be reused for other research questions and to reproduce our results."
+          "no": "Ja. De anonymiserte rådataene bevares sammen med dokumentasjon og kode i et åpent arkiv, siden de kan gjenbrukes til andre problemstillinger og til å etterprøve resultatene."
+      - id: open
+        short: Openly available
+        label: {en: "Will the data be made openly available? If only a selection of the data will be openly available, specify which data.", "no": "Vil dataa bli gjorde ope tilgjengelege? Dersom berre eit utval av dataa blir gjort tilgjengeleg, spesifiser utvalet."}
+        help:
+          en: According to section 1 in the UiT guidelines, research data shall be made openly available, unless considerations regarding security, personal privacy, commercial or legal issues demand limitation of access.
+          "no": I samsvar med pkt. 1 i UiTs retningsliner skal forskingsdata gjerast ope tilgjengelege, så framt det ikkje er juridiske, etiske, tryggleiksrelaterte eller kommersielle grunnar til å ikkje gjera det.
+        default:
+          en: "Yes, all anonymised data are made openly available."
+          "no": "Ja, alle anonymiserte data gjøres åpent tilgjengelige."
+      - id: not_shared
+        short: Reason for not sharing
+        label: {en: "If data will not be shared, what is the reason?", "no": "Dersom dataa ikkje skal delast, kva er grunngjevinga for dette?"}
+        default: {en: "Not relevant; the data are shared.", "no": "Ikke relevant; dataene deles."}
+      - id: processing
+        short: Processing before sharing
+        label: {en: "Do the data need processing (e.g. conversion to persistent file format(s), depersonalization) before they can be shared? If yes, how will this be done?", "no": "Må dataa behandlast (t.d. anonymiserast, konverterast til arkivverdig filformat) før dei kan delast, og i så fall korleis?"}
+        default:
+          en: "Yes. The data are anonymised before sharing: the linking key is deleted and indirect identifiers (e.g. exact dates, free-text answers, facial video) are removed."
+          "no": "Ja. Dataene anonymiseres før deling: koblingsnøkkelen slettes og indirekte identifiserende opplysninger (f.eks. eksakte datoer, fritekstsvar, video av ansikt) fjernes."
+      - id: archive
+        short: Archive
+        label: {en: "Where will data, metadata, documentation and code associated with the data be archived?", "no": "Kor blir data, metadata, dokumentasjon og ev. kode knytt til dataa arkiverte?"}
+        help:
+          en: "UiT's archive for open research data, DataverseNO (https://opendata.uit.no), provides researchers with a safe service for archiving, sharing and publishing open research data."
+          "no": "UiTs arkiv for opne forskingsdata, DataverseNO (https://opendata.uit.no), gjev forskarane ei trygg teneste for arkivering, deling og publisering av opne data."
+        default:
+          en: "In DataverseNO or on OSF (osf.io), together with the metadata, documentation and analysis code; neuroimaging data possibly in OpenNeuro."
+          "no": "I DataverseNO eller på OSF (osf.io), sammen med metadata, dokumentasjon og analysekode; nevroavbildningsdata eventuelt i OpenNeuro."
+      - id: access_methods
+        short: Methods/software for access
+        label: {en: What kind of methods or software are needed to get access to the data? Are the methods/software openly available?, "no": Kva slags metodar eller programvare trengst for å få tilgang til dataa? Er dette ope tilgjengeleg?}
+        default: {en: "None beyond open-source software (e.g. Python, R), which is openly available.", "no": "Ingen utover åpen programvare (f.eks. Python, R), som er fritt tilgjengelig."}
+      - id: availability
+        short: When available, how long
+        label: {en: "When will the data be made available, and how long will they be stored?", "no": "Når blir dataa gjorde tilgjengelege, og kor lenge skal dei oppbevarast?"}
+        help:
+          en: According to section 4.5 in the UiT guidelines, research data shall be made openly accessible as early as possible. For data that form the basis of scientific publications, this means no later than the date of publication. For other data that may be of interest for other research, this will normally be at the end of the project and no later than three years after the project has ended.
+          "no": I samsvar med pkt. 4.5 i UiTs retningsliner skal forskingsdata gjerast tilgjengelege på eit så tidleg tidspunkt som mogleg. For data som ligg til grunn for vitskapelege publikasjonar, vil dette seia ikkje seinare enn publiseringstidspunktet. For andre data som kan vera av interesse for anna forsking, vil tidspunktet normalt vera ved prosjektslutt, og ikkje seinare enn tre år etter avslutta prosjekt.
+        default:
+          en: "At the latest when the first publication based on the data appears (otherwise at the end of the project). The archive keeps the data long-term."
+          "no": "Senest når den første publikasjonen basert på dataene kommer ut (ellers ved prosjektslutt). Arkivet oppbevarer dataene på lang sikt."
+      - id: license
+        short: License
+        label: {en: How will the data be licensed for reuse?, "no": Kva slags lisens(ar) for gjenbruk vil bli brukt(e)?}
+        help:
+          en: According to section 4.5 in the UiT guidelines, research data shall be equipped with licenses for access, reuse, and dissemination. These licenses should be internationally recognised and set as few limitations on the data as possible. DataverseNO uses CC0 by default.
+          "no": I samsvar med pkt. 4.7 i UiTs retningsliner skal forskingsdata utstyrast med lisensar for tilgang, gjenbruk og vidaredistribusjon. Lisensane bør vera internasjonalt anerkjende og leggja så få restriksjonar som mogleg på dataa.
+        default: {en: "CC BY 4.0 (CC0 in DataverseNO).", "no": "CC BY 4.0 (CC0 i DataverseNO)."}
+      - id: restrictions
+        short: Other conditions
+        label: {en: "Are there other conditions, restrictions or embargo on the use of the data?", "no": "Er det andre vilkår, restriksjonar eller embargo på bruk av dataa?"}
+        default: {en: "No.", "no": "Nei."}
+
+  - id: ethics
+    label: {en: Ethics and consent, "no": Etikk og samtykke}
+    questions:
+      - id: sensitive
+        short: Sensitive data
+        label: {en: Does your data include sensitive data?, "no": Er dataa personsensitive?}
+        kind: choice
+        options:
+          "yes": {en: "Yes", "no": "Ja"}
+          "no": {en: "No", "no": "Nei"}
+        help:
+          en: "Sensitive (special categories of) personal data are e.g. health information, ethnic origin, political or religious views, sexual orientation. If yes, also answer the questions below. Pseudonymised data (with a linking key) are still personal data."
+          "no": Dersom ja, svar òg på dei neste to spørsmåla.
+      - id: consent
+        short: Consent
+        label: {en: "Are you going to collect informed consent to store and share the data? If so, how?", "no": "Vil det bli henta inn samtykke til bevaring og deling av dataa? Dersom ja, korleis?"}
+        default:
+          en: "Yes. Participants give written (or electronic) consent to the storage of their data and to the sharing of the anonymised data in an open archive."
+          "no": "Ja. Deltakerne gir skriftlig (eller elektronisk) samtykke til lagring av dataene og til deling av de anonymiserte dataene i et åpent arkiv."
+      - id: confidentiality
+        short: Confidentiality
+        label: {en: How are you going to secure confidentiality and identity protection?, "no": Korleis blir deltakaridentitet beskytta?}
+        default:
+          en: "Participants are identified by a code. The linking key is stored separately, with access only for the project leader, and is deleted at the end of the project. Shared data contain no direct or indirect identifiers."
+          "no": "Deltakerne identifiseres med en kode. Koblingsnøkkelen lagres atskilt, med tilgang bare for prosjektlederen, og slettes ved prosjektslutt. Delte data inneholder ingen direkte eller indirekte identifiserende opplysninger."

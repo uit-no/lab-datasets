@@ -53,7 +53,7 @@ LABELS: dict[str, str] = {
 }
 
 GROUPS = ("slack", "collected", "content", "legal", "outputs")
-PROJECT_GROUPS = ("slack", "period", "answers", "items")
+PROJECT_GROUPS = ("slack", "period", "answers", "items", "dmp")
 
 Path = tuple[str, ...]
 

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from . import checklist, diffing, yamlio
+from . import checklist, diffing, dmp, yamlio
 from .gitrepo import Commit, GitRepo, blob_sha
 from .models import Dataset, Modality, Person, Project, Site
 
@@ -464,6 +464,7 @@ class Catalog:
                 errors[f"answers.{qid}"] = f"unknown question '{qid}'"
             elif isinstance(value, list) != q.multi or any(v not in q.options for v in values):
                 errors[f"answers.{qid}"] = "not one of the offered answers"
+        errors |= dmp.check_answers(pr.dmp, dmp.load())
         bad = [i for i in pr.items if cl.item(i) is None]
         if bad:
             errors["items"] = "unknown checklist items: " + ", ".join(bad)
@@ -485,6 +486,9 @@ class Catalog:
         if path.startswith("items."):
             item = checklist.load().item(path[6:])
             return item.title if item else path[6:]
+        if path.startswith("dmp."):
+            q = dmp.load().question(path[4:])
+            return "DMP: " + (q.short if q else path[4:])
         if path.startswith("answers."):
             q = checklist.load().question(path[8:])
             return q.label if q else path[8:]
@@ -570,6 +574,15 @@ class Catalog:
                 data, author, self.project_shas.get(project_id),
                 message=f"Project {project_id}: {item.title} – {state}",
             )
+
+    def save_dmp(self, project_id: str, answers: dict, author: Person, base_sha: str | None) -> SaveResultProject:
+        """Replace the project's DMP answers (merged field by field with changes made meanwhile)."""
+        pr = self.projects.get(project_id)
+        if pr is None:
+            raise StoreError("This project does not exist (any more).")
+        data = pr.to_yaml_data()
+        data["dmp"] = {k: v for k, v in answers.items() if v not in ("", None, [])}
+        return self.save_project(data, author, base_sha)
 
     def upgrade_project(self, project_id: str, author: Person) -> SaveResultProject:
         data = self.projects[project_id].to_yaml_data()
