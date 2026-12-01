@@ -84,9 +84,9 @@
         {{ due_chip(s) }}
         {% if it.faculty %}<span class="ck-tag" title="Item from the faculty checklist">faculty</span>{% endif %}
         {% if not s.applies %}<span class="ck-tag">no longer applies</span>{% endif %}
+        {{ help_toggle(it.help, it.links, cl, open=help_open) }}
       </div>
     </div>
-    {{ help_toggle(it.help, it.links, cl, open=help_open) }}
 
     {% if s.locked_by and s.state == "open" %}
     <p class="ck-wait">{{ icon("clock") }} Usually done after: {% for x in s.locked_by %}<a href="#item-{{ x.id }}">{{ x.title }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>

@@ -161,7 +161,7 @@ emails:
 
         {summary}
 
-        The project checklist with the current status is attached (or see {export_url}).
+        The project checklist with the current status is attached.
         Protocol: {link:protocol}
         Data management plan: {link:dmp}
 
@@ -180,7 +180,7 @@ emails:
 
         {summary}
 
-        Sjekklisten for prosjektet med nåværende status ligger ved (eller se {export_url}).
+        Sjekklisten for prosjektet med nåværende status ligger ved.
         Protokoll: {link:protocol}
         Datahåndteringsplan: {link:dmp}
 

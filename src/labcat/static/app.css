@@ -816,9 +816,17 @@ a.avatar:hover { text-decoration: none; filter: brightness(0.97); }
 .ck-state-text { font-size: 0.82rem; color: var(--text-2); }
 .ck-tag { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-3); border: 1px solid var(--border); border-radius: 5px; padding: 0 5px; }
 .ck-item.is-inactive { opacity: 0.65; }
-.ck-row .ck-form > :not(.ck-head) { margin-left: 32px; }
+/* checklist rows: title and state buttons on one line, the rest below */
+.ck-row .ck-form { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: start; }
+.ck-row .ck-head { grid-column: 1; grid-row: 1; }
+.ck-row .ck-actions { grid-column: 2; grid-row: 1; }
+.ck-row .ck-form > :not(.ck-head):not(.ck-actions) { grid-column: 1 / -1; margin-left: 32px; }
+.ck-row .ck-actions .spacer { display: none; }
+@media (max-width: 760px) { .ck-row .ck-form { grid-template-columns: 1fr; } .ck-row .ck-actions { grid-column: 1; grid-row: auto; margin-left: 32px; } }
+.ck-title > .ck-help[open] { flex-basis: 100%; }
+.ck-title > .ck-help > summary { font-weight: 400; }
 .ck-card .ck-form > :not(.ck-head) { margin-left: 32px; }
-@media (max-width: 600px) { .ck-row .ck-form > :not(.ck-head), .ck-card .ck-form > :not(.ck-head) { margin-left: 0; } }
+@media (max-width: 600px) { .ck-row .ck-form > :not(.ck-head):not(.ck-actions), .ck-card .ck-form > :not(.ck-head), .ck-row .ck-actions { margin-left: 0 !important; } }
 .ck-wait { margin: 0; font-size: 0.85rem; color: var(--warn); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .ck-suggest { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; padding: 8px 10px;
               border-radius: var(--radius-sm); background: var(--accent-soft); font-size: 0.88rem; }

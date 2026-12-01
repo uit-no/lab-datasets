@@ -1,4 +1,4 @@
-"""Command line: labcat init | serve | validate | schema."""
+"""Command line: labcat init | serve | validate | schema | remind."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import os
 import sys
 from pathlib import Path
 
+from . import checklist, reminders
 from .config import load_settings
 from .gitrepo import GitRepo
 from .models import Dataset, Person
@@ -32,7 +33,10 @@ def main(argv: list[str] | None = None) -> None:
                    help="serve https with certs/localhost.pem (make it with: mkcert -cert-file certs/localhost.pem "
                         "-key-file certs/localhost-key.pem localhost)")
 
-    sub.add_parser("validate", help="check all dataset files")
+    sub.add_parser("validate", help="check all dataset and project files, and the checklist")
+    p = sub.add_parser("remind", help="print the weekly project reminders per Slack channel (nothing is sent yet)")
+    p.add_argument("--today", help="pretend it is this date (YYYY-MM-DD)")
+    p.add_argument("--base-url", default="http://localhost:8420", help="address of the app, for links")
     sub.add_parser("schema", help="regenerate schema/dataset.schema.json")
 
     args = ap.parse_args(argv)
@@ -65,10 +69,27 @@ def main(argv: list[str] | None = None) -> None:
             errs = cat.check_refs(ds)
             if errs:
                 problems[f"{ds.id}.yaml"] = "; ".join(f"{k}: {v}" for k, v in errs.items())
+        for pr in cat.projects.values():
+            errs = cat.check_project_refs(pr)
+            if errs:
+                problems[f"projects/{pr.id}.yaml"] = "; ".join(f"{k}: {v}" for k, v in errs.items())
+        for msg in checklist.problems(checklist.load()):
+            problems.setdefault("checklist.yaml (app)", "")
+            problems["checklist.yaml (app)"] += msg + "; "
         for f, msg in problems.items():
             print(f"✗ {f}: {msg}")
-        print(f"{len(cat.datasets)} datasets, {len(problems)} with problems")
+        print(f"{len(cat.datasets)} datasets, {len(cat.projects)} projects, {len(problems)} files with problems")
         sys.exit(1 if problems else 0)
+    elif args.cmd == "remind":
+        import datetime as dt
+
+        cat = Catalog(root, GitRepo(root, settings.committer_name, settings.committer_email, settings.git_token))
+        cat.reload()
+        today = dt.date.fromisoformat(args.today) if args.today else None
+        for channel, items in reminders.digest(cat, today).items():
+            print(f"--- #{channel}" if channel else "--- (projects without a Slack channel)")
+            print(reminders.message(items, args.base_url))
+            print()
     elif args.cmd == "schema":
         out = Path(root) / SCHEMA
         out.parent.mkdir(parents=True, exist_ok=True)

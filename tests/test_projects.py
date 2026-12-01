@@ -95,3 +95,18 @@ def test_upgrade(client, monkeypatch):
     client.post(f"{url}/upgrade")
     assert client.app.state.cat.projects["2027-pupil-tms"].template == "2099-01"
     assert "Brand new" in client.get(f"{url}?view=checklist").text
+
+
+def test_reminders(client):
+    import datetime as dt
+
+    from labcat import reminders
+
+    create(client, **{"answers.personal_data": "yes", "answers.health_research": "no", "answers.registry_only": "no"})
+    cat = client.app.state.cat
+    d = reminders.digest(cat, dt.date(2027, 4, 1))
+    assert list(d) == ["tms-pupil"]
+    text = reminders.message(d["tms-pupil"], "https://x.org")
+    assert "<https://x.org/p/2027-pupil-tms|Pupil and TMS>" in text and "No Teams linked yet" in text
+    assert "The project has started, but these are still open" in text
+    assert reminders.digest(cat, dt.date(2026, 12, 1))["tms-pupil"][0].lines == ["No Teams linked yet: set one up for the project's documents."]
