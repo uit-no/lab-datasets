@@ -1,6 +1,17 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, status_badge, location_icon, sharing_icon, citation, todo_item, person_link with context %}
 {% block title %}{{ ds.title }}{% endblock %}
+{# A quiet line with what the project's DMP says; highlighted only if the dataset differs. #}
+{% macro dmp_note(key) -%}
+{% set c = dmp_ctx.get(key) %}
+{% if c and c.text %}
+<details class="dmp-note {% if dmp_mismatch.get(key) %}is-mismatch{% endif %}">
+  <summary class="small">{{ icon("notebook-pen") }} Project DMP{% if dmp_mismatch.get(key) %}: {{ dmp_mismatch[key] }}{% endif %}</summary>
+  <div class="small">{% for lab, text in c.text %}<p><span class="muted">{{ lab }}:</span> {{ text }}</p>{% endfor %}
+    <p><a href="/d/{{ ds.id }}/edit#{{ 'legal' if key == 'sharing' else key }}">Edit the dataset</a> · <a href="/p/{{ ctx_project.id }}/dmp">Open the DMP</a></p></div>
+</details>
+{% endif %}
+{%- endmacro %}
 {% block content %}
 <nav class="crumbs"><a href="/datasets">{{ icon("arrow-left") }} All datasets</a></nav>
 
@@ -100,6 +111,7 @@
       {% else %}
       <p class="muted empty-line">No storage location yet. <a href="/d/{{ ds.id }}/edit#locations">Add one</a> so others can find the data.</p>
       {% endif %}
+      {{ dmp_note("locations") }}
     </section>
 
     {% set o = ds.outputs %}
@@ -239,6 +251,7 @@
         {% if l.consent_scope %}<dt>Consent covers</dt><dd>{{ l.consent_scope }}</dd>{% endif %}
         {% if l.delete_by %}<dt>Delete by</dt><dd>{{ l.delete_by }}</dd>{% endif %}
       </dl>
+      {{ dmp_note("sharing") }}
     </section>
   </aside>
 </div>

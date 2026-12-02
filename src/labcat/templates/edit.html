@@ -5,6 +5,21 @@
 
 {% block content %}
 {% import "_form_rows.html" as rows with context %}
+{# What the project's DMP says about this part of the dataset, with buttons that fill in the fields. #}
+{% macro dmp_hint(key) -%}
+{% set c = pctx.get(key) %}
+{% if c %}
+<div class="dmp-hint">
+  <span class="dmp-hint-label" title="From the project “{{ ctx_project.title }}”">{{ icon("notebook-pen") }} Project DMP</span>
+  <div class="dmp-hint-body">
+    {% for lab, text in c.text %}<p><span class="muted">{{ lab }}:</span> {{ text }}</p>{% endfor %}
+    {% if c.fill %}<div class="dmp-hint-actions">{% for lab, field, value in c.fill %}
+      <button type="button" class="btn btn-sm btn-ghost" data-fill="{{ {'field': field, 'value': value}|tojson_attr }}">{{ icon("check") }} {{ lab }}{% if lab == "Use" %} {{ value }}{% endif %}</button>
+    {% endfor %}</div>{% endif %}
+  </div>
+</div>
+{% endif %}
+{%- endmacro %}
 {% set steps = [
   ("basics", "Basics", "file-text", "Name the dataset and say who to ask about it."),
   ("people", "People & time", "users", "Who worked on it, where is it discussed, and when was the data collected?"),
@@ -148,6 +163,7 @@
         <input id="f-collected-end" name="collected.end" type="text" inputmode="numeric" pattern="\d{4}(-\d{2}(-\d{2})?)?" placeholder="2019-11" value="{{ get(v, 'collected.end', '') }}">
         {% endcall %}
       </div>
+      {{ dmp_hint("period") }}
     </section>
 
     {# ---------------- 3. Content ---------------- #}
@@ -171,6 +187,7 @@
       {% call field("content.paradigm", "Task / paradigm", errors) %}
       <input id="f-content-paradigm" name="content.paradigm" type="text" value="{{ get(v, 'content.paradigm', '') }}" placeholder="e.g. finger-tapping random sequence generation">
       {% endcall %}
+      {{ dmp_hint("content") }}
       {% set tag_opts = [] %}{% for t in cat.tags %}{% set _ = tag_opts.append([t, t]) %}{% endfor %}
       {% call field("content.tags", "Tags", errors, hint="Topics that help others find the dataset. Pick existing tags or type a new one and press Enter.") %}
       {{ picker("content.tags", get(v, 'content.tags', []), tag_opts, "Type a tag…", allow_new=True) }}
@@ -191,6 +208,7 @@
       </details>
       {% set locs = v.locations if v.locations else ([{}] if mode == "wizard" else []) %}
       {{ rows.repeater("locations", locs, "Add a location", rows.loc_row) }}
+      {{ dmp_hint("locations") }}
     </section>
 
     {# ---------------- 5. Legal ---------------- #}
@@ -210,6 +228,7 @@
       </div>
       <button type="button" class="link-btn small" data-clear-radio="legal.sharing">Not decided yet</button>
       {% endcall %}
+      {{ dmp_hint("sharing") }}
       {% if cat.projects %}
       {% call field("project", "Project", errors, hint="The research project with the approvals (REK, IPS-REC, Sikt) this dataset belongs to.") %}
       <select id="f-project" name="project">
@@ -228,12 +247,15 @@
         <input id="f-legal-data_protection_ref" name="legal.data_protection_ref" type="text" value="{{ get(v, 'legal.data_protection_ref', '') }}" placeholder="e.g. Sikt 123456">
         {% endcall %}
       </div>
+      {{ dmp_hint("refs") }}
       {% call field("legal.consent_scope", "What did participants consent to?", errors, hint="In your own words, e.g. “reuse within research on attention; no sharing of raw data outside the EU”.") %}
       <textarea id="f-legal-consent_scope" name="legal.consent_scope" rows="2">{{ get(v, 'legal.consent_scope', '') }}</textarea>
       {% endcall %}
+      {{ dmp_hint("consent") }}
       {% call field("legal.delete_by", "Must be deleted by", errors, hint="Only if the approval sets an end date.", cls="narrow") %}
       <input id="f-legal-delete_by" name="legal.delete_by" type="date" value="{{ get(v, 'legal.delete_by', '') }}">
       {% endcall %}
+      {{ dmp_hint("delete") }}
     </section>
 
     {# ---------------- 6. Outputs ---------------- #}

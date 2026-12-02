@@ -159,3 +159,62 @@ def progress(project, t: Template | None = None) -> Progress:
     t = t or load()
     qs = [q for q in t.questions if not optional(q, project.dmp)]
     return Progress(sum(answered(q, project.dmp) for q in qs), len(qs))
+
+
+# --- the DMP as context for the project's datasets ---------------------------
+ARCHIVES = {"osf": "OSF", "zenodo": "Zenodo", "openneuro": "OpenNeuro", "other": "DataverseNO"}
+
+
+def says_yes(text: str | None) -> bool:
+    return bool(text) and re.match(r"\s*(yes|ja)\b", text, re.I) is not None
+
+
+def planned_archives(text: str | None) -> list[str]:
+    """Location kinds of the archives a DMP answer mentions (DataverseNO counts as 'other')."""
+    t = (text or "").lower()
+    return [k for k, name in ARCHIVES.items() if name.lower() in t]
+
+
+def dataset_context(pr, status) -> dict:
+    """What the project and its DMP say about the parts of a dataset, for hints in the dataset form.
+
+    Each entry: {"text": [(label, text), ...], "fill": [(button label, field, value), ...]}.
+    """
+    a = pr.dmp
+    refs = dict(status.refs())
+    ethics = next((f"{k} {refs[k]}" for k in ("REK", "IPS-REC") if refs.get(k)), None)
+    ctx: dict[str, dict] = {}
+
+    def add(key, texts=(), fills=()):
+        texts = [(lab, t) for lab, t in texts if t]
+        fills = [f for f in fills if f[2]]
+        if texts or fills:
+            ctx[key] = {"text": texts, "fill": fills}
+
+    period = " – ".join(x for x in (pr.period.start, pr.period.end) if x)
+    add("period", [("Project period", period)],
+        [("Use the project period", "collected", {"start": pr.period.start or "", "end": pr.period.end or ""})] if period else [])
+    add("content", [("Kind of data", a.get("data_kind")), ("Type of data", a.get("data_type")), ("Methods", a.get("methods"))],
+        [("Use methods as paradigm", "content.paradigm", a.get("methods"))] if a.get("methods") and len(a["methods"]) < 160 else [])
+    add("locations", [("Storage", a.get("storage")), ("Archive", a.get("archive"))],
+        [("Add the project Teams", "location", {"kind": "teams", "target": pr.teams, "note": "Project Teams"})] if pr.teams else [])
+    add("sharing", [("Openly available", a.get("open")), ("License", a.get("license"))],
+        [("Set to “Open”", "legal.sharing", "open")] if says_yes(a.get("open")) else [])
+    add("refs", [("Approvals", ", ".join(f"{k} {v}" for k, v in refs.items()))],
+        [("Use", "legal.ethics_ref", ethics), ("Use", "legal.data_protection_ref", f"Sikt {refs['Sikt']}" if refs.get("Sikt") else None)])
+    add("consent", [("Consent", a.get("consent"))], [("Use the DMP text", "legal.consent_scope", a.get("consent"))])
+    add("delete", [("Kept and deleted", a.get("preserve")),
+                   ("Linking key deleted by", str(pr.linking_key_delete_by) if pr.linking_key_delete_by else None)])
+    return ctx
+
+
+def mismatches(pr, ds) -> dict[str, str]:
+    """Where a dataset clearly differs from its project's DMP (shown quietly on the dataset page)."""
+    a = pr.dmp
+    out = {}
+    if says_yes(a.get("open")) and ds.legal.sharing and ds.legal.sharing != "open":
+        out["sharing"] = "the DMP says the data will be openly available"
+    planned = planned_archives(a.get("archive"))
+    if planned and ds.status in ("published", "archived") and not any(loc.kind in planned for loc in ds.locations):
+        out["locations"] = "the DMP plans an archive (" + ", ".join(ARCHIVES[k] for k in planned) + "), but no archive copy is listed"
+    return out

@@ -39,3 +39,20 @@ def test_rejects_unknown_answers(client):
     url = create(client)
     r = client.post(f"{url}/dmp", data={"q.sensitive": "maybe"})
     assert r.status_code == 422 and "not one of the offered answers" in r.text
+
+
+def test_dmp_informs_datasets(client):
+    url = create(client, teams="https://teams.microsoft.com/l/team/p")
+    client.post(f"{url}/dmp", data={"q.open": "Yes, all anonymised data are made openly available.",
+                                    "q.archive": "On OSF, with the code.", "q.consent": "Written consent to open sharing.",
+                                    "q.storage": "In the project's Teams."})
+    client.post(f"{url}/items/sikt", data={"state": "done", "reference": "123456"})
+    wizard = client.get("/new/wizard?project=2027-pupil-tms").text
+    assert "Project DMP" in wizard and "In the project&#39;s Teams." in wizard and "Set to “Open”" in wizard
+    assert "Sikt 123456" in wizard and "Use the DMP text" in wizard
+    # a published dataset that is internal and has no archive copy: quiet notes on its page
+    client.post("/new", data={"_mode": "quick", "title": "Pupil data", "id": "2027-pupil-data", "contact": "matthias",
+                              "status": "published", "legal.sharing": "internal", "project": "2027-pupil-tms"})
+    page = client.get("/d/2027-pupil-data").text
+    assert "the DMP says the data will be openly available" in page and "the DMP plans an archive (OSF)" in page
+    assert "Project DMP" in client.get("/d/2027-pupil-data/edit").text

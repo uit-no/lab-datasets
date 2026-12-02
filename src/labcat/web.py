@@ -367,6 +367,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ds = get_ds(dataset_id)
         hist = cat.git.log(cat.path_of(ds.id), limit=1)
         related_back = [d for d in cat.datasets.values() if ds.id in d.outputs.related_datasets]
+        pr = cat.projects.get(ds.project or "")
         return render(
             request,
             "dataset.html",
@@ -375,6 +376,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             score=completeness.score(ds),
             last=hist[0] if hist else None,
             related_back=related_back,
+            dmp_mismatch=dmp.mismatches(pr, ds) if pr else {},
+            dmp_ctx=dmp.dataset_context(pr, project_status(pr)) if pr else {},
+            ctx_project=pr,
         )
 
     @app.get("/d/{dataset_id}/history", response_class=HTMLResponse)
@@ -442,6 +446,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # --- editing ---------------------------------------------------------
     def form_page(request, mode, values, errors=None, message=None, base_sha=None, status_code=200, ds=None):
+        pr = cat.projects.get(values.get("project") or "")
         return render(
             request,
             "edit.html",
@@ -454,6 +459,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ds=ds,
             this_year=dt.date.today().year,
             id_pattern=ID_PATTERN,
+            pctx=dmp.dataset_context(pr, project_status(pr)) if pr else {},
+            ctx_project=pr,
         )
 
     @app.get("/d/{dataset_id}/edit", response_class=HTMLResponse)

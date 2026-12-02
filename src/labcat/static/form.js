@@ -368,4 +368,36 @@
     setTimeout(() => form.querySelectorAll("[type=submit]").forEach((b) => (b.disabled = false)), 4000);
   });
   window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  // ------------------------------------------------------ fill in from the project's DMP
+  const setField = (name, value) => {
+    const el = form.querySelector(`[name="${name}"]`);
+    if (!el) return;
+    el.value = value;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  form.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-fill]");
+    if (!btn) return;
+    const { field, value } = JSON.parse(btn.dataset.fill);
+    if (field === "collected") {
+      setField("collected.start", value.start); setField("collected.end", value.end);
+    } else if (field === "legal.sharing") {
+      const r = form.querySelector(`input[name="legal.sharing"][value="${value}"]`);
+      if (r) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); }
+    } else if (field === "location") {
+      const rep = form.querySelector('[data-repeater="locations"]');
+      const filled = (row) => [...row.querySelectorAll("input[type=text], input[type=url]")].some((x) => x.value.trim());
+      let row = [...rep.querySelectorAll("[data-rows] > *")].find((r) => !filled(r));
+      if (!row) { rep.querySelector("[data-add-row]").click(); row = rep.querySelector("[data-rows]").lastElementChild; }
+      const kind = row.querySelector("select[name$='.kind']");
+      if (kind) { kind.value = value.kind; kind.dispatchEvent(new Event("change", { bubbles: true })); }
+      const set = (suffix, v) => { const x = row.querySelector(`[name$='.${suffix}']`); if (x) { x.value = v; x.dispatchEvent(new Event("input", { bubbles: true })); } };
+      set("target", value.target); set("note", value.note);
+    } else {
+      setField(field, value);
+    }
+    markDirty();
+    window.toast("Filled in from the project");
+  });
 })();
