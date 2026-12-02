@@ -134,7 +134,8 @@ def test_email_draft():
     cl = checklist.load()
     pr = project(items={"protocol": {"state": "done", "link": "https://teams.example/protocol"}})
     d = checklist.render_email(cl, "institute_leader", "no", {"title": "Test", "to": "leder@uit.no"}, pr)
-    assert "«Test»" in d["body"] and "forhåndsgodkjenning" in d["body"] and "https://teams.example/protocol" in d["body"]
+    assert "«Test»" in d["body"] and "forhåndsgodkjenning" in d["body"] and "Protokollen ligger ved." in d["body"]
+    assert "Teams" not in d["body"] and "https://teams.example/protocol" not in d["body"]
     assert d["mailto"].startswith("mailto:leder@uit.no?subject=")
 
 

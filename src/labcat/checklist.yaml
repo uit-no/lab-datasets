@@ -169,7 +169,7 @@ emails:
 
         {summary}
 
-        The protocol is attached (in Teams: {link:protocol}).
+        The protocol is attached.
 
         Best regards,
         {me}
@@ -187,7 +187,7 @@ emails:
 
         {summary}
 
-        Protokollen ligger ved (i Teams: {link:protocol}).
+        Protokollen ligger ved.
 
         Med vennlig hilsen
         {me}
