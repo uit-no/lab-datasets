@@ -158,7 +158,7 @@ emails:
     en:
       subject: "Pre-approval of research project: {title}"
       body: |
-        Dear {institute_leader},
+        Hi,
 
         I would like to ask for your pre-approval of the research project "{title}", before we apply
         for the ethics and data protection approvals ({route}).
@@ -172,11 +172,11 @@ emails:
         The protocol is attached.
 
         Best regards,
-        {me}
+        [your name]
     "no":
       subject: "Forhåndsgodkjenning av forskningsprosjekt: {title}"
       body: |
-        Hei {institute_leader},
+        Hei,
 
         Jeg ber om forhåndsgodkjenning av forskningsprosjektet «{title}», før vi søker om etiske
         og personvernmessige godkjenninger ({route}).
@@ -190,7 +190,7 @@ emails:
         Protokollen ligger ved.
 
         Med vennlig hilsen
-        {me}
+        [ditt navn]
 
 # Faculty items carry `faculty: true`; the export lists them in this file's order within each
 # phase, with `label.no` verbatim from the faculty checklist. Lab items go to the appendix.
