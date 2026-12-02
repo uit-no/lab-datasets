@@ -13,7 +13,7 @@ import secrets
 import threading
 import time
 from pathlib import Path
-from urllib.parse import quote, unquote
+from urllib.parse import quote, unquote, urlsplit
 
 from fastapi import FastAPI, Form, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
@@ -228,6 +228,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not request.url.path.startswith("/static"):
             cat.refresh()
         return await call_next(request)
+
+    allowed_origin = urlsplit(settings.base_url).netloc.lower() if settings.base_url else None
+
+    @app.middleware("http")
+    async def same_origin_posts(request: Request, call_next):
+        """Refuse changes sent from other sites (cross-site request forgery).
+
+        Browsers send an Origin header with every POST; it must name this app. Requests without
+        one (scripts, tests) are let through: the session cookie is SameSite=Lax anyway.
+        """
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            origin = request.headers.get("origin")
+            if origin is not None:
+                host = urlsplit(origin).netloc.lower() if origin != "null" else ""
+                own = allowed_origin or request.headers.get("host", "").lower()
+                if host != own:
+                    log.warning("refused %s %s from origin %s", request.method, request.url.path, origin)
+                    return PlainTextResponse("This request came from another website and was refused.", status_code=403)
+        return await call_next(request)
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        resp = await call_next(request)
+        resp.headers.setdefault("X-Frame-Options", "DENY")
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("Referrer-Policy", "same-origin")
+        resp.headers.setdefault("Content-Security-Policy", "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'")
+        return resp
 
     if settings.auth_enabled:
 
@@ -593,13 +621,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         res = cat.save_dataset(result["ds"].to_yaml_data(), current_user(request), create=True)
         return redirect(f"/d/{res.dataset.id}", "Dataset imported.")
 
+    MAX_IMPORT = 1_000_000  # bytes; a dataset file is a few kB
+
     async def _yaml_text(form) -> str:
         upload = form.get("file")
         if upload is not None and hasattr(upload, "read"):
-            content = await upload.read()
+            content = await upload.read(MAX_IMPORT + 1)
+            if len(content) > MAX_IMPORT:
+                raise HTTPException(413, "This file is too large for a dataset description.")
             if content:
                 return content.decode("utf-8", errors="replace")
-        return str(form.get("yaml") or "")
+        text = str(form.get("yaml") or "")
+        if len(text) > MAX_IMPORT:
+            raise HTTPException(413, "This text is too large for a dataset description.")
+        return text
 
     # --- projects --------------------------------------------------------
     PROJECT_VIEWS = ("overview", "todo", "checklist", "documents", "datasets")
@@ -760,7 +795,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         view = form.get("_view") if form.get("_view") in ("todo", "checklist", "item") else "todo"
         if view == "item":  # on an item page: stay there, or go on to the next one
             frm = form.get("_from") if form.get("_from") in ("todo", "checklist") else "todo"
-            target = form.get("_next") if form.get("_go") == "next" and form.get("_next") else item_id
+            nxt = form.get("_next") if form.get("_go") == "next" else None
+            target = nxt if nxt and checklist.load().item(nxt) else item_id
             back = f"/p/{pr.id}/item/{target}" + ("?from=checklist" if frm == "checklist" else "")
         else:
             back = f"/p/{pr.id}?view={view}#item-{item_id}"

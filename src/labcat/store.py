@@ -94,6 +94,11 @@ class SaveResult:
     new_tags: list[str] = field(default_factory=list)
 
 
+def checked_sha(sha: str | None) -> str | None:
+    """A blob SHA from a form, or None if it isn't one (it is passed to git)."""
+    return sha if sha and re.fullmatch(r"[0-9a-f]{40}", sha) else None
+
+
 def validation_errors(e: ValidationError) -> dict[str, str]:
     out = {}
     for err in e.errors():
@@ -317,6 +322,7 @@ class Catalog:
         with self.lock:
             self._sync_step(self.git.pull)
             self.refresh()
+            base_sha = checked_sha(base_sha)
             ds = self.parse(data)
             path = self.path_of(ds.id)
             old_text = self._read(path)
@@ -508,6 +514,7 @@ class Catalog:
         with self.lock:
             self._sync_step(self.git.pull)
             self.refresh()
+            base_sha = checked_sha(base_sha)
             pr = self.parse_project(data)
             path = self.project_path(pr.id)
             old_text = self._read(path)
