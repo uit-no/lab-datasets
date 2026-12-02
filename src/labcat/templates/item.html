@@ -6,9 +6,14 @@
 {% set url = "/p/" ~ pr.id %}
 {% set dp = dmp_progress(pr) %}
 {% set q = "?from=checklist" if frm == "checklist" else "" %}
+{% set docs = st.documents() %}
+{% set n_linked = docs|selectattr("data")|selectattr("data.link")|list|length %}
+{% set todo = st.todo_now %}
+{% set view = frm %}
 <nav class="crumbs"><a href="{{ url }}?view={{ frm }}">{{ icon("arrow-left") }} {{ pr.title }} · {{ "Checklist" if frm == "checklist" else "To do" }}</a></nav>
 
 {% include "_project_header.html" %}
+{% include "_project_tabs.html" %}
 
 <nav class="item-nav" aria-label="Items">
   {% if prev %}<a class="btn btn-sm btn-ghost" href="{{ url }}/item/{{ prev.id }}{{ q }}" title="{{ prev.item.title }}">{{ icon("chevron-left") }} Previous</a>

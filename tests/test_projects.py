@@ -204,6 +204,7 @@ def test_item_page(client):
     page = client.get(f"{url}/item/ips_rec").text
     assert "<h1 class=\"ck-label\">IPS-REC approval</h1>" in page and "Needs first" in page and "Fill in the IPS-REC template" in page
     assert "in To do" in page and "Previous" in page
+    assert f'href="{url}?view=checklist"' in page and "Overview" in page  # the project tabs are there too
     todo = client.get(f"{url}?view=todo").text
     assert f'href="{url}/item/ips_rec"' in todo and "Fill in the IPS-REC template" not in todo.split("Start these first")[1]
     # save & next goes on to the next item; plain saving stays

@@ -30,30 +30,7 @@
 </div>
 {% endif %}
 
-{% set stages = ["setup", "approvals", "running", "closing", "closed"] %}
-{% set cur = stages.index(st.stage) %}
-<ol class="stagebar" aria-label="Project stage">
-  {% for s in stages %}
-  <li class="{% if loop.index0 < cur %}is-past{% elif loop.index0 == cur %}is-current{% endif %}" {% if loop.index0 == cur %}aria-current="step"{% endif %}>
-    <span class="stage-dot">{% if loop.index0 < cur %}{{ icon("check") }}{% else %}{{ loop.index }}{% endif %}</span>
-    <span class="stage-label">{{ checklist.STAGES[s] }}</span>
-  </li>
-  {% endfor %}
-</ol>
-
-{% set tabs = [
-  ("overview", "Overview", "layout-grid", None),
-  ("todo", "To do", "circle-check", todo|length or None),
-  ("checklist", "Checklist", "list", st.not_assessed|length or None),
-  ("documents", "Documents", "file-text", n_linked ~ "/" ~ docs|length),
-  ("datasets", "Datasets", "database", datasets|length or None),
-] %}
-<nav class="viewtabs" aria-label="Views">
-  {% for key, label, ic, n in tabs %}
-  <a href="{{ url }}{{ '' if key == 'overview' else '?view=' ~ key }}" {% if view == key %}aria-current="page"{% endif %}>{{ icon(ic) }} {{ label }}
-    {% if n %}<span class="tab-count">{{ n }}</span>{% endif %}</a>
-  {% endfor %}
-</nav>
+{% include "_project_tabs.html" %}
 
 <div class="pj-body">
 {# ======================= Overview ======================= #}

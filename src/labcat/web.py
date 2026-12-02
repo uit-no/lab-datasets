@@ -663,7 +663,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         next_id = ids[i + 1] if i is not None and i + 1 < len(ids) else None
         return render(request, "item.html", pr=pr, st=st, s=s, cl=checklist.load(), frm=frm, pos=i, total=len(ids),
                       prev=st.by_id(prev_id) if prev_id else None, nxt=st.by_id(next_id) if next_id else None,
-                      emails=email_drafts(request, pr))
+                      emails=email_drafts(request, pr), datasets=cat.datasets_of(pr.id))
 
     @app.get("/p/{project_id}.yaml")
     def project_yaml(project_id: str):
