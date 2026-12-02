@@ -218,7 +218,13 @@
       <dl>
         {% for name, ref in pst.refs() %}<dt>{{ name }}</dt><dd>{{ ref }}</dd>{% endfor %}
       </dl>
-      {% if pr.teams %}<a class="btn btn-sm" href="{{ pr.teams }}" target="_blank" rel="noopener">{{ icon("users") }} Open project Teams</a>{% endif %}
+      {% if pr.teams %}<a class="btn btn-sm" href="{{ pr.teams }}" target="_blank" rel="noopener">{{ icon("users") }} Open project Teams</a>
+      {% if not ds.locations|selectattr("url", "equalto", pr.teams)|list %}
+      <form method="post" action="/d/{{ ds.id }}/use-project-teams" data-encode class="project-teams-suggest">
+        <p class="small muted">The project's Teams is not one of this dataset's storage locations yet.</p>
+        <button class="btn btn-sm">{{ icon("plus") }} Add it as storage location</button>
+      </form>
+      {% endif %}{% endif %}
     </section>
     {% endif %}
 

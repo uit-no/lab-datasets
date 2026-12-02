@@ -53,7 +53,13 @@
   </p>
   <div class="pj-actions">
     {% if pr.teams %}<a class="btn btn-sm btn-teams" href="{{ pr.teams }}" target="_blank" rel="noopener">{{ icon("users") }} Open in Teams</a>
-    {% else %}<a class="btn btn-sm btn-warn" href="{{ url }}?view=todo#item-teams">{{ icon("triangle-alert") }} Set up Teams</a>{% endif %}
+    {% else %}<a class="btn btn-sm btn-warn" href="{{ url }}?view=todo#item-teams">{{ icon("triangle-alert") }} Set up Teams</a>
+      {% for t_url, t_title in teams_of_datasets(pr).items() %}
+      <form method="post" action="{{ url }}/use-teams" data-encode class="inline-form-plain">
+        <input type="hidden" name="url" value="{{ t_url }}">
+        <button class="btn btn-sm btn-ghost" title="{{ t_url }}">{{ icon("users") }} Use the Teams of “{{ t_title|truncate(40) }}”</button>
+      </form>
+      {% endfor %}{% endif %}
     {% for ch in pr.slack.channels %}{% set u = slack_channel_url(ch, cat.site.slack_workspace) %}
     {% if u %}<a class="btn btn-sm" href="{{ u }}" target="_blank" rel="noopener">{{ icon("message-square") }} #{{ ch }}</a>{% endif %}
     {% endfor %}
@@ -329,6 +335,12 @@
           <a href="/d/{{ d.id }}"><strong>{{ d.title }}</strong></a> {{ status_badge(d.status) }}
           <div class="small muted"><span class="mono">{{ d.id }}</span>{% for m in d.content.modalities %}{{ " · " if loop.first else ", " }}{{ cat.modality_label(m) }}{% endfor %}{% if d.content.n_participants is not none %} · {{ d.content.n_participants }} participants{% endif %}</div>
         </div>
+        {% if pr.teams and not d.locations|selectattr("url", "equalto", pr.teams)|list %}
+        <form method="post" action="/d/{{ d.id }}/use-project-teams" data-encode class="inline-form-plain">
+          <input type="hidden" name="_back" value="project">
+          <button class="btn btn-sm" title="Add {{ pr.teams }} to the dataset's storage locations">{{ icon("plus") }} Project Teams as storage</button>
+        </form>
+        {% endif %}
         <form method="post" action="{{ url }}/datasets/{{ d.id }}/unlink" data-confirm="Unlink “{{ d.title }}” from this project? The dataset stays in the catalog.">
           <button class="btn btn-sm btn-ghost" title="Unlink from this project">{{ icon("x") }} Unlink</button>
         </form>

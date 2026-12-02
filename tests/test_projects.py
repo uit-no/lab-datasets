@@ -173,3 +173,27 @@ def test_sent_and_waiting(client, repo):
     client.post(f"{url}/items/inst_leader_pre", data={"state": "done", "date": "2027-01-10"})
     pr = client.app.state.cat.projects["2027-pupil-tms"]
     assert pr.items["inst_leader_pre"].sent is not None and str(pr.items["inst_leader_pre"].date) == "2027-01-10"
+
+
+def test_teams_between_project_and_datasets(client):
+    url = create(client, teams="https://teams.microsoft.com/l/team/project")
+    wizard = client.get("/new/wizard?project=2027-pupil-tms").text
+    assert 'value="https://teams.microsoft.com/l/team/project"' in wizard
+    client.post("/new", data={"_mode": "quick", **minimal(id="2020-old-one", title="Old one")})
+    client.post(f"{url}/datasets", data={"dataset": "2020-old-one"})
+    assert "Project Teams as storage" in client.get(f"{url}?view=datasets").text
+    assert "Add it as storage location" in client.get("/d/2020-old-one").text
+    r = client.post("/d/2020-old-one/use-project-teams", data={"_back": "project"})
+    assert r.headers["location"] == f"{url}?view=datasets"
+    ds = client.app.state.cat.datasets["2020-old-one"]
+    assert [(loc.kind, loc.url) for loc in ds.locations] == [("teams", "https://teams.microsoft.com/l/team/project")]
+    assert "Project Teams as storage" not in client.get(f"{url}?view=datasets").text
+    # the other way round: a project without Teams can take a linked dataset's Teams
+    url2 = create(client, title="Second project", id="2027-second")
+    client.post("/new", data={"_mode": "quick", **minimal(id="2020-with-teams", title="With Teams"),
+                              "locations.0.kind": "teams", "locations.0.target": "https://teams.microsoft.com/l/team/ds"})
+    client.post(f"{url2}/datasets", data={"dataset": "2020-with-teams"})
+    assert "Use the Teams of “With Teams”" in client.get(url2).text
+    assert client.post(f"{url2}/use-teams", data={"url": "https://evil.example"}).status_code == 400
+    client.post(f"{url2}/use-teams", data={"url": "https://teams.microsoft.com/l/team/ds"})
+    assert client.app.state.cat.projects["2027-second"].teams == "https://teams.microsoft.com/l/team/ds"

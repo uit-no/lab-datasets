@@ -503,6 +503,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             values |= {"project": pr.id, "contact": pr.leader, "contributors": [m for m in pr.members if m != pr.leader],
                        "slack": {"channel": pr.slack.channels[0] if pr.slack.channels else None},
                        "collected": {"start": pr.period.start, "end": pr.period.end}}
+            if pr.teams:  # proposed: the project's Teams as storage location (can be edited or removed)
+                values["locations"] = [{"kind": "teams", "url": pr.teams, "note": "Project Teams"}]
         return form_page(request, "wizard", values)
 
     @app.get("/new/quick", response_class=HTMLResponse)
@@ -759,6 +761,45 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(400)
         cat.set_datasets_project([dataset_id], None, current_user(request))
         return redirect(f"/p/{pr.id}?view=datasets", "Dataset unlinked. It is kept in the catalog.")
+
+    @app.post("/d/{dataset_id}/use-project-teams")
+    async def dataset_use_project_teams(request: Request, dataset_id: str):
+        ds = get_ds(dataset_id)
+        pr = cat.projects.get(ds.project or "")
+        if pr is None or not pr.teams:
+            raise HTTPException(400)
+        form = await read_form(request)
+        back = f"/p/{pr.id}?view=datasets" if form.get("_back") == "project" else f"/d/{ds.id}"
+        if any(loc.url == pr.teams for loc in ds.locations):
+            return redirect(back, "The project's Teams is already a storage location of this dataset.")
+        data = ds.to_yaml_data()
+        data["locations"] = [*data.get("locations", []), {"kind": "teams", "url": pr.teams, "note": "Project Teams"}]
+        cat.save_dataset(data, current_user(request), cat.shas.get(ds.id),
+                         message=f"Update {ds.id}: add the Teams of project {pr.id} as storage location")
+        return redirect(back, f"Added the project's Teams as storage location of “{ds.title}”.")
+
+    @app.post("/p/{project_id}/use-teams")
+    async def project_use_teams(request: Request, project_id: str):
+        pr = get_project(project_id)
+        form = await read_form(request)
+        url = form.get("url") or ""
+        if url not in teams_of_datasets(pr):
+            raise HTTPException(400)
+        data = pr.to_yaml_data() | {"teams": url}
+        cat.save_project(data, current_user(request), cat.project_shas.get(pr.id),
+                         message=f"Project {pr.id}: use the Teams of a linked dataset")
+        return redirect(f"/p/{pr.id}", "The project now links to this Teams. Tick off “Set up Teams” in the checklist when everyone has access.")
+
+    def teams_of_datasets(pr: Project) -> dict[str, str]:
+        """Teams links of the project's datasets: url -> dataset title."""
+        out = {}
+        for d in cat.datasets_of(pr.id):
+            for loc in d.locations:
+                if loc.kind == "teams" and loc.url:
+                    out.setdefault(loc.url, d.title)
+        return out
+
+    env.globals["teams_of_datasets"] = teams_of_datasets
 
     @app.post("/p/{project_id}/upgrade")
     def project_upgrade(request: Request, project_id: str):

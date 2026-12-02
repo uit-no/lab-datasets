@@ -110,7 +110,9 @@
     </div>
     {% endif %}
 
-    {% if "member_emails" in it.extras %}{{ member_emails(pr) }}{% endif %}
+    {% if "member_emails" in it.extras %}{{ member_emails(pr) }}
+      {% if not pr.teams and teams_of_datasets(pr) %}<p class="small ck-extra">{{ icon("users") }} A linked dataset already has a Teams link: use <em>Use the Teams of …</em> at the top of the page, or paste another link below.</p>{% endif %}
+    {% endif %}
     {% if "dmp" in it.extras %}{% set dp = dmp_progress(pr) %}
     <div class="ck-extra">
       <a class="btn btn-sm btn-primary" href="/p/{{ pr.id }}/dmp">{{ icon("notebook-pen") }} {{ "Continue the plan" if dp.started else "Write the plan" }}</a>

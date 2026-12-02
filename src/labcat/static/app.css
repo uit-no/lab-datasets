@@ -1093,3 +1093,6 @@ a.avatar:hover { text-decoration: none; filter: brightness(0.97); }
 .todo-grp-hint { margin: -6px 0 6px; }
 .todo-grp-start { border-left: 4px solid var(--warn); }
 .todo-grp-waiting { border-left: 4px solid var(--accent); }
+.inline-form-plain { display: inline; }
+.ds-linked-list li > form:first-of-type { margin-left: auto; }
+.project-teams-suggest { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
