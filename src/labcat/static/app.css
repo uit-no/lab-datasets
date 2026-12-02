@@ -1112,3 +1112,26 @@ a.avatar:hover { text-decoration: none; filter: brightness(0.97); }
 .dmp-note[open] > div { margin-top: 6px; padding: 8px 10px; background: var(--surface-2); border-radius: var(--radius-sm); }
 .dmp-note p { margin: 0 0 4px; }
 .field + .dmp-hint, .field-row + .dmp-hint { margin-top: -8px; }
+
+/* ---------- item page ---------- */
+.item-nav { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+.item-pos { flex: 1; text-align: center; }
+.btn.is-disabled { opacity: 0.4; pointer-events: none; }
+.item-layout { display: grid; gap: 16px; align-items: start; margin-bottom: 32px; }
+@media (min-width: 960px) { .item-layout:has(.item-deps) { grid-template-columns: minmax(0, 1fr) 300px; } }
+.ck-focus { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius);
+            padding: 22px 24px; box-shadow: var(--shadow); }
+.ck-focus.is-overdue { border-left-color: var(--danger); }
+.ck-focus h1.ck-label { font-size: 1.35rem; margin: 0; }
+.ck-focus .ck-form { gap: 12px; }
+.ck-focus .ck-form > :not(.ck-head) { margin-left: 32px; }
+@media (max-width: 600px) { .ck-focus .ck-form > :not(.ck-head) { margin-left: 0; } .ck-focus { padding: 16px; } }
+.focus-help { max-width: none; }
+.item-deps .card-title + .dep-list { margin-bottom: 14px; }
+.dep-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 0.92rem; }
+.dep-list li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dep-list li.is-ok .doc-mark { background: var(--ok); border-color: var(--ok); }
+.ck-row-info { margin: 0; }
+.ck-row .ck-label { color: var(--text); }
+.ck-row a.ck-label:hover { color: var(--accent-text); }
+.ck-card a.ck-label { color: var(--text); }

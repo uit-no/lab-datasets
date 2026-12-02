@@ -32,7 +32,7 @@
             <a href="/p/{{ pr.id }}" class="hp-title">{{ pr.title }}</a>
             <div class="hp-meta">{{ stage_badge(st.stage) }}
               {% if st.stage == "setup" %}<span class="small">Answer the start questions</span>
-              {% elif st.next %}<a class="small" href="/p/{{ pr.id }}?view=todo#item-{{ st.next.id }}">{{ icon("arrow-right") }} {{ st.next.item.title }}</a> {{ due_chip(st.next) }}
+              {% elif st.next %}<a class="small" href="/p/{{ pr.id }}/item/{{ st.next.id }}">{{ icon("arrow-right") }} {{ st.next.item.title }}</a> {{ due_chip(st.next) }}
               {% else %}<span class="small muted">nothing to do right now</span>{% endif %}
             </div>
           </div>
@@ -56,7 +56,7 @@
       <ul class="home-todos">
         {% for pr, s in project_todos[:10] %}
         <li><span class="ht-kind">{{ icon("flask-conical") }}</span>
-          <div><a href="/p/{{ pr.id }}?view=todo#item-{{ s.id }}">{{ s.item.title }}</a> {{ due_chip(s) }} {{ effort_tag(s) }}
+          <div><a href="/p/{{ pr.id }}/item/{{ s.id }}">{{ s.item.title }}</a> {{ due_chip(s) }} {{ effort_tag(s) }}
             <div class="small muted">{{ pr.title }}</div></div></li>
         {% endfor %}
         {% for d, i, t in ds_todos[:10] %}

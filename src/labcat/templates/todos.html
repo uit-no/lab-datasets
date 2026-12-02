@@ -30,7 +30,7 @@
     <ul class="home-todos">
       {% for s in st.todo_now %}
       <li><span class="ht-kind">{{ icon("circle-check") }}</span>
-        <div><a href="/p/{{ pr.id }}?view=todo#item-{{ s.id }}">{{ s.item.title }}</a> {{ due_chip(s) }} {{ effort_tag(s) }}</div></li>
+        <div><a href="/p/{{ pr.id }}/item/{{ s.id }}">{{ s.item.title }}</a> {{ due_chip(s) }} {{ effort_tag(s) }}</div></li>
       {% endfor %}
     </ul>
   </section>

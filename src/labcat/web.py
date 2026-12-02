@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 from urllib.parse import quote, unquote
 
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, Form, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -642,6 +642,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return project_form(request, "new", data, e.errors, str(e), status_code=422)
         return redirect(f"/p/{res.project.id}", "Project created. The overview shows the next step.")
 
+    def item_sequence(st: checklist.ProjectStatus, item_id: str, frm: str) -> tuple[str, list]:
+        """The list an item page steps through (To do, or the whole checklist) and which one it is."""
+        todo = st.todo_now
+        if frm != "checklist" and any(s.id == item_id for s in todo):
+            return "todo", todo
+        return "checklist", st.checklist_order()
+
+    @app.get("/p/{project_id}/item/{item_id}", response_class=HTMLResponse)
+    def project_item_page(request: Request, project_id: str, item_id: str, frm: str = Query("todo", alias="from")):
+        pr = get_project(project_id)
+        st = project_status(pr)
+        s = st.by_id(item_id)
+        if s is None:
+            raise HTTPException(404, "No such checklist item in this project")
+        frm, seq = item_sequence(st, item_id, frm)
+        ids = [x.id for x in seq]
+        i = ids.index(item_id) if item_id in ids else None
+        prev_id = ids[i - 1] if i else None
+        next_id = ids[i + 1] if i is not None and i + 1 < len(ids) else None
+        return render(request, "item.html", pr=pr, st=st, s=s, cl=checklist.load(), frm=frm, pos=i, total=len(ids),
+                      prev=st.by_id(prev_id) if prev_id else None, nxt=st.by_id(next_id) if next_id else None,
+                      emails=email_drafts(request, pr))
+
     @app.get("/p/{project_id}.yaml")
     def project_yaml(project_id: str):
         get_project(project_id)
@@ -734,8 +757,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             values["state"] = st.suggestion.state
             if not values.get("note"):
                 values["note"] = st.suggestion.reason
-        view = form.get("_view") if form.get("_view") in ("todo", "checklist") else "todo"
-        back = f"/p/{pr.id}?view={view}#item-{item_id}"
+        view = form.get("_view") if form.get("_view") in ("todo", "checklist", "item") else "todo"
+        if view == "item":  # on an item page: stay there, or go on to the next one
+            frm = form.get("_from") if form.get("_from") in ("todo", "checklist") else "todo"
+            target = form.get("_next") if form.get("_go") == "next" and form.get("_next") else item_id
+            back = f"/p/{pr.id}/item/{target}" + ("?from=checklist" if frm == "checklist" else "")
+        else:
+            back = f"/p/{pr.id}?view={view}#item-{item_id}"
         try:
             cat.set_item(pr.id, item_id, values, current_user(request))
         except StoreError as e:

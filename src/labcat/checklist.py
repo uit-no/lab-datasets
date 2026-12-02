@@ -400,6 +400,14 @@ class ProjectStatus:
         items = self.todo_now
         return [(g, [s for s in items if s.group == g]) for g in GROUPS if any(s.group == g for s in items)]
 
+    def checklist_order(self) -> list[ItemStatus]:
+        """Items in the order of the Checklist tab: per phase the main list, then the folded faculty items."""
+        out = []
+        for ph in PHASES:
+            items = [s for s in self.phase(ph) if s.applies]
+            out += [s for s in items if s.core] + [s for s in items if not s.core]
+        return out
+
     def refs(self) -> list[tuple[str, str]]:
         """Reference numbers of approvals (REK, IPS-REC, Sikt, …) for dataset pages."""
         names = {"rek_apply": "REK", "rek_assessment": "REK (assessment)", "ips_rec": "IPS-REC", "sikt": "Sikt", "dpu": "DPU"}

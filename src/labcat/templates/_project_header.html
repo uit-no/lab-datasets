@@ -1,0 +1,60 @@
+{# The project header, the same on every tab and on item pages. Needs: pr, st, cl, url, dp. #}
+{% from "_macros.html" import icon, person_link with context %}
+{% from "_project_macros.html" import stage_badge with context %}
+<header class="card pj-header">
+  <div class="pj-top">
+    <div class="ds-meta-line">
+      {{ stage_badge(st.stage) }}
+      {% if st.route %}<span class="pill">{{ cl.routes[st.route].en }}</span>{% endif %}
+      <button type="button" class="id-chip" data-copy="{{ pr.id }}" title="Copy ID">{{ pr.id }} {{ icon("copy") }}</button>
+    </div>
+    <div class="pj-tools">
+      <a class="btn btn-sm" href="{{ url }}/edit">{{ icon("pencil") }} Edit</a>
+      <details class="menu">
+        <summary class="btn btn-sm btn-icon" aria-label="More actions">{{ icon("menu") }}</summary>
+        <div class="menu-pop">
+          <a href="{{ url }}/history">{{ icon("history") }} History</a>
+          <a href="{{ url }}.yaml">{{ icon("download") }} Download YAML</a>
+          {% if not pr.retired %}
+          <form method="post" action="{{ url }}/retire" data-confirm="Retire this project? It will be hidden from the list, but nothing is deleted.">
+            <input type="hidden" name="retired" value="true">
+            <button type="submit" class="danger">{{ icon("archive") }} Retire project…</button>
+          </form>
+          {% endif %}
+        </div>
+      </details>
+    </div>
+  </div>
+  <h1>{{ pr.title }}</h1>
+  <p class="pj-facts">
+    <span>{{ icon("user") }} {{ person_link(pr.leader) }}{% set others = pr.members|reject("equalto", pr.leader)|list %}{% if others %} <a href="{{ url }}#people" class="muted">+ {{ others|length }}</a>{% endif %}</span>
+    {% if pr.period.start %}<span>{{ icon("calendar") }} {{ pr.period.start }} – {{ pr.period.end or "?" }}</span>{% endif %}
+    {% for name, ref in st.refs() %}<span title="{{ name }} reference">{{ icon("shield-check") }} {{ name }} {{ ref }}</span>{% endfor %}
+    {% if pr.linking_key_delete_by %}<span title="Delete the linking key by">{{ icon("lock") }} key until {{ pr.linking_key_delete_by|day }}</span>{% endif %}
+  </p>
+  <div class="pj-actions">
+    {% if pr.teams %}<a class="btn btn-sm btn-teams" href="{{ pr.teams }}" target="_blank" rel="noopener">{{ icon("users") }} Open in Teams</a>
+    {% else %}<a class="btn btn-sm btn-warn" href="{{ url }}/item/teams">{{ icon("triangle-alert") }} Set up Teams</a>
+      {% for t_url, t_title in teams_of_datasets(pr).items() %}
+      <form method="post" action="{{ url }}/use-teams" data-encode class="inline-form-plain">
+        <input type="hidden" name="url" value="{{ t_url }}">
+        <button class="btn btn-sm btn-ghost" title="{{ t_url }}">{{ icon("users") }} Use the Teams of “{{ t_title|truncate(40) }}”</button>
+      </form>
+      {% endfor %}{% endif %}
+    {% for ch in pr.slack.channels %}{% set u = slack_channel_url(ch, cat.site.slack_workspace) %}
+    {% if u %}<a class="btn btn-sm" href="{{ u }}" target="_blank" rel="noopener">{{ icon("message-square") }} #{{ ch }}</a>{% endif %}
+    {% endfor %}
+    <a class="btn btn-sm" href="{{ url }}/dmp">{{ icon("notebook-pen") }} Data management plan <span class="btn-count">{{ dp.answered }}/{{ dp.total }}</span></a>
+    <details class="menu">
+      <summary class="btn btn-sm">{{ icon("download") }} Export {{ icon("chevron-down") }}</summary>
+      <div class="menu-pop">
+        <span class="menu-label">Checklist for approval</span>
+        <a href="{{ url }}/export?lang=no">{{ icon("file-text") }} Norsk</a>
+        <a href="{{ url }}/export?lang=en">{{ icon("file-text") }} English</a>
+        <span class="menu-label">Data management plan</span>
+        <a href="{{ url }}/dmp/export?lang=no">{{ icon("file-text") }} Norsk</a>
+        <a href="{{ url }}/dmp/export?lang=en">{{ icon("file-text") }} English</a>
+      </div>
+    </details>
+  </div>
+</header>

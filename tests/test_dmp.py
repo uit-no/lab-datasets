@@ -18,7 +18,7 @@ def test_question_ids_are_never_removed():
 
 def test_write_and_export(client):
     url = create(client)
-    assert "Write the plan" in client.get(f"{url}?view=checklist").text
+    assert "Write the plan" in client.get(f"{url}/item/dmp").text
     page = client.get(f"{url}/dmp").text
     assert "Lab default" in page and "Matthias Mittner (project leader)." in page
     r = client.post(f"{url}/dmp", data={"language": "no", "q.resp_plan": "Matthias (prosjektleder).",

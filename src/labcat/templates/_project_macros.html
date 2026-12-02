@@ -77,16 +77,25 @@
 {#
   One checklist item as a form. `mode`: "card" (guide: fields visible) or "row" (checklist: fields folded).
 #}
-{% macro item_block(s, pr, cl, emails, view, mode="row", help_open=False) -%}
+{#
+  mode: "row" (lists: one line with quick buttons; the title opens the item page),
+        "card" (next step on the To do tab) or "focus" (the item page: everything open).
+#}
+{% macro item_block(s, pr, cl, emails, view, mode="row", help_open=False, frm="todo", next_id=None) -%}
 {% set it = s.item %}
 {% set d = s.data %}
+{% set full = mode != "row" %}
+{% set page = "/p/" ~ pr.id ~ "/item/" ~ it.id ~ ("?from=checklist" if view == "checklist" else "") %}
 <article class="ck-item ck-{{ mode }} state-{{ s.state }} {% if not s.applies %}is-inactive{% endif %} {% if s.overdue %}is-overdue{% endif %}" id="item-{{ it.id }}">
   <form method="post" action="/p/{{ pr.id }}/items/{{ it.id }}" data-encode class="ck-form">
-    <input type="hidden" name="_view" value="{{ view }}">
+    <input type="hidden" name="_view" value="{{ "item" if mode == "focus" else view }}">
+    {% if mode == "focus" %}<input type="hidden" name="_from" value="{{ frm }}">{% if next_id %}<input type="hidden" name="_next" value="{{ next_id }}">{% endif %}{% endif %}
     <div class="ck-head">
       <span class="ck-mark" title="{{ checklist.STATES[s.state] }}">{% if s.state == "done" %}{{ icon("check") }}{% elif s.state == "not_relevant" %}–{% elif s.state == "not_done" %}{{ icon("x") }}{% elif s.state == "waiting" %}{{ icon("clock") }}{% endif %}</span>
       <div class="ck-title">
-        <span class="ck-label">{{ it.title }}</span>
+        {% if mode == "row" %}<a class="ck-label" href="{{ page }}">{{ it.title }}</a>
+        {% elif mode == "card" %}<a class="ck-label" href="{{ page }}" title="Open on its own page">{{ it.title }}</a>
+        {% else %}<h1 class="ck-label">{{ it.title }}</h1>{% endif %}
         {% if s.state == "waiting" %}<span class="ck-state-text ck-waiting">{{ icon("clock") }} sent{% if d.sent %} {{ d.sent|day }} · waiting {{ s.waiting_days }} day{{ "s" if s.waiting_days != 1 }}{% endif %}{% if it.wait %} <span class="muted">({{ it.wait.text }})</span>{% endif %}</span>
         {% elif s.state != "open" %}<span class="ck-state-text">{{ checklist.STATES[s.state] }}{% if d and d.date %} · {{ d.date|day }}{% endif %}{% if d and d.reference %} · {{ d.reference }}{% endif %}</span>{% endif %}
         {{ due_chip(s) }}
@@ -95,12 +104,18 @@
         {% if s.needed_for %}<span class="ck-tag ck-needed" title="Needed before these can be sent">needed for {{ s.needed_for|map(attribute="title")|join(", ") }}</span>{% endif %}
         {% if it.faculty %}<span class="ck-tag" title="Item from the faculty checklist">faculty</span>{% endif %}
         {% if not s.applies %}<span class="ck-tag">no longer applies</span>{% endif %}
-        {{ help_toggle(it.help, it.links, cl, open=help_open) }}
+        {% if full and mode != "focus" %}{{ help_toggle(it.help, it.links, cl, open=help_open) }}{% endif %}
       </div>
     </div>
+    {% if mode == "focus" and (it.help or it.links) %}
+    <div class="help-body focus-help">
+      {{ it.help|help }}
+      {% if it.links %}<ul class="help-links">{% for l in it.links if cl.links.get(l) %}<li>{{ icon("external-link") }} <a href="{{ cl.links[l].url }}" target="_blank" rel="noopener">{{ cl.links[l].title }}</a></li>{% endfor %}</ul>{% endif %}
+    </div>
+    {% endif %}
 
-    {% if s.locked_by and s.state in ("open", "not_done") %}
-    <p class="ck-wait">{{ icon("clock") }} {{ "Needs first" if it.turnaround else "Usually done after" }}: {% for x in s.locked_by %}<a href="?view=checklist#item-{{ x.id }}">{{ x.title }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+    {% if s.locked_by and s.state in ("open", "not_done") and mode != "focus" %}
+    <p class="ck-wait">{{ icon("clock") }} {{ "Needs first" if it.turnaround else "Usually done after" }}: {% for x in s.locked_by %}<a href="/p/{{ pr.id }}/item/{{ x.id }}">{{ x.title }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
     {% endif %}
 
     {% if s.suggestion and s.state == "open" %}
@@ -110,6 +125,7 @@
     </div>
     {% endif %}
 
+    {% if full %}
     {% if "member_emails" in it.extras %}{{ member_emails(pr) }}
       {% if not pr.teams and teams_of_datasets(pr) %}<p class="small ck-extra">{{ icon("users") }} A linked dataset already has a Teams link: use <em>Use the Teams of …</em> at the top of the page, or paste another link below.</p>{% endif %}
     {% endif %}
@@ -123,8 +139,7 @@
     {% if it.email and emails.get(it.id) %}{{ email_draft(it.id, emails[it.id]) }}{% endif %}
 
     {% set link_value = pr.teams if it.link_target == "teams" else (d.link if d else None) %}
-    {% set has_details = (d and (d.note or d.date or d.sent or d.reference or d.link)) or link_value %}
-    {% if mode == "card" %}<div class="ck-fields">{% else %}<details class="ck-details" {% if has_details and false %}open{% endif %}><summary class="small">{{ icon("pencil") }} {{ "Details" if has_details else "Add date, link or note" }}{% if link_value %} · <a href="{{ link_value }}" target="_blank" rel="noopener" onclick="event.stopPropagation()">{{ icon("external-link") }} open link</a>{% endif %}{% if d and d.note %} · <span class="muted">{{ d.note|truncate(60) }}</span>{% endif %}</summary><div class="ck-fields">{% endif %}
+    <div class="ck-fields">
       {% if it.turnaround %}
       <label class="ck-field ck-narrow"><span>Sent on</span><input type="date" name="sent" value="{{ d.sent if d and d.sent else '' }}"></label>
       {% endif %}
@@ -139,7 +154,11 @@
         <input type="url" name="link" value="{{ link_value or '' }}" placeholder="https://…"></label>
       {% endif %}
       <label class="ck-field ck-wide"><span>Note</span><input type="text" name="note" value="{{ d.note if d and d.note else '' }}" placeholder="optional"></label>
-    {% if mode == "card" %}</div>{% else %}</div></details>{% endif %}
+    </div>
+    {% else %}
+    {% set link_value = pr.teams if it.link_target == "teams" else (d.link if d else None) %}
+    {% if link_value or (d and d.note) %}<p class="ck-row-info small">{% if link_value %}<a href="{{ link_value }}" target="_blank" rel="noopener">{{ icon("external-link") }} open link</a>{% endif %}{% if d and d.note %} <span class="muted">{{ d.note|truncate(80) }}</span>{% endif %}</p>{% endif %}
+    {% endif %}
 
     <div class="ck-actions" role="group" aria-label="State">
       {% set states = [("waiting", "Sent", "clock")] if it.turnaround else [] %}
@@ -148,7 +167,9 @@
       {% endfor %}
       {% if s.state != "open" %}<button class="link-btn small" name="state" value="open" title="Back to 'not assessed'">Reset</button>{% endif %}
       <span class="spacer"></span>
-      <button class="btn btn-sm btn-ghost ck-save" name="_save" value="1">{{ icon("save") }} Save fields</button>
+      {% if full %}<button class="btn btn-sm btn-ghost ck-save" name="_save" value="1">{{ icon("save") }} Save fields</button>{% endif %}
+      {% if mode == "focus" and next_id %}<button class="btn btn-sm btn-primary" name="_go" value="next" title="Save and go to the next item">{{ icon("save") }} Save &amp; next {{ icon("arrow-right") }}</button>{% endif %}
+      {% if mode == "row" %}<a class="btn btn-sm btn-ghost" href="{{ page }}" title="Open with help and fields">{{ icon("arrow-right") }}</a>{% endif %}
     </div>
   </form>
 </article>

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% from "_project_macros.html" import item_block, due_chip with context %}
+{% block title %}{{ s.item.title }} · {{ pr.title }}{% endblock %}
+{% block content %}
+{% set url = "/p/" ~ pr.id %}
+{% set dp = dmp_progress(pr) %}
+{% set q = "?from=checklist" if frm == "checklist" else "" %}
+<nav class="crumbs"><a href="{{ url }}?view={{ frm }}">{{ icon("arrow-left") }} {{ pr.title }} · {{ "Checklist" if frm == "checklist" else "To do" }}</a></nav>
+
+{% include "_project_header.html" %}
+
+<nav class="item-nav" aria-label="Items">
+  {% if prev %}<a class="btn btn-sm btn-ghost" href="{{ url }}/item/{{ prev.id }}{{ q }}" title="{{ prev.item.title }}">{{ icon("chevron-left") }} Previous</a>
+  {% else %}<span class="btn btn-sm btn-ghost is-disabled">{{ icon("chevron-left") }} Previous</span>{% endif %}
+  <span class="item-pos small muted">
+    {% if pos is not none %}{{ pos + 1 }} of {{ total }} in {{ "the checklist" if frm == "checklist" else "To do" }}{% if frm == "todo" %} · {{ checklist.GROUPS[s.group] }}{% endif %}
+    {% else %}not in the {{ "checklist" if frm == "checklist" else "To do" }} list{% endif %}
+  </span>
+  {% if nxt %}<a class="btn btn-sm btn-ghost" href="{{ url }}/item/{{ nxt.id }}{{ q }}" title="{{ nxt.item.title }}">Next {{ icon("chevron-right") }}</a>
+  {% else %}<span class="btn btn-sm btn-ghost is-disabled">Next {{ icon("chevron-right") }}</span>{% endif %}
+</nav>
+
+<div class="item-layout">
+  {{ item_block(s, pr, cl, emails, "item", mode="focus", frm=frm, next_id=nxt.id if nxt else None) }}
+
+  {% if s.item.requires or s.needed_for %}
+  <aside class="card item-deps">
+    {% set deps = [] %}{% for r in s.item.requires %}{% set x = st.by_id(r) %}{% if x and x.applies and deps.append(x) %}{% endif %}{% endfor %}
+    {% if deps %}
+    <h2 class="card-title">{{ icon("list") }} {{ "Needs first" if s.item.turnaround else "Usually done after" }}</h2>
+    <ul class="dep-list">
+      {% for x in deps %}
+      <li class="{{ 'is-ok' if x.state in ('done', 'not_relevant') else 'is-open' }}">
+        <span class="doc-mark">{% if x.state in ("done", "not_relevant") %}{{ icon("check") }}{% endif %}</span>
+        <a href="{{ url }}/item/{{ x.id }}{{ q }}">{{ x.item.title }}</a>
+        <span class="small muted">{{ checklist.STATES[x.state] }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if s.needed_for %}
+    <h2 class="card-title">{{ icon("arrow-right") }} Needed for</h2>
+    <ul class="dep-list">
+      {% for x in s.needed_for %}<li><a href="{{ url }}/item/{{ x.id }}{{ q }}">{{ x.title }}</a></li>{% endfor %}
+    </ul>
+    {% endif %}
+  </aside>
+  {% endif %}
+</div>
+{% endblock %}

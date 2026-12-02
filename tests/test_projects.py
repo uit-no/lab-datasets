@@ -55,7 +55,7 @@ def test_create_answer_and_tick(client, repo):
 
 def test_email_draft_on_page(client):
     url = create(client, **{"answers.personal_data": "yes", "answers.health_research": "no", "answers.registry_only": "no"})
-    page = client.get(f"{url}?view=checklist").text
+    page = client.get(f"{url}/item/inst_leader_pre").text
     assert "Email draft" in page and "Forhåndsgodkjenning av forskningsprosjekt" in page and "Pre-approval of research project" in page
 
 
@@ -118,7 +118,7 @@ def test_form_and_documents(client):
     url = create(client, **{"answers.personal_data": "no", "answers.health_research": "no", "answers.registry_only": "no"})
     assert 'data-linking-key disabled' in client.get(f"{url}/edit").text
     page = client.get(f"{url}?view=documents").text
-    assert f'href="{url}?view=checklist#item-ips_rec"' in page and "0 of" in page
+    assert f'href="{url}/item/ips_rec?from=checklist"' in page and "0 of" in page
     client.post(f"{url}/items/ips_rec", data={"state": "done", "date": "2027-02-14", "link": "https://uitno.sharepoint.com/ips"})
     page = client.get(f"{url}?view=documents").text
     assert 'href="https://uitno.sharepoint.com/ips"' in page and "1 of" in page
@@ -197,3 +197,20 @@ def test_teams_between_project_and_datasets(client):
     assert client.post(f"{url2}/use-teams", data={"url": "https://evil.example"}).status_code == 400
     client.post(f"{url2}/use-teams", data={"url": "https://teams.microsoft.com/l/team/ds"})
     assert client.app.state.cat.projects["2027-second"].teams == "https://teams.microsoft.com/l/team/ds"
+
+
+def test_item_page(client):
+    url = create(client, **{"answers.personal_data": "yes", "answers.health_research": "no", "answers.registry_only": "no"})
+    page = client.get(f"{url}/item/ips_rec").text
+    assert "<h1 class=\"ck-label\">IPS-REC approval</h1>" in page and "Needs first" in page and "Fill in the IPS-REC template" in page
+    assert "in To do" in page and "Previous" in page
+    todo = client.get(f"{url}?view=todo").text
+    assert f'href="{url}/item/ips_rec"' in todo and "Fill in the IPS-REC template" not in todo.split("Start these first")[1]
+    # save & next goes on to the next item; plain saving stays
+    r = client.post(f"{url}/items/protocol", data={"_view": "item", "_from": "todo", "state": "done", "_go": "next", "_next": "dmp"})
+    assert r.headers["location"] == f"{url}/item/dmp"
+    r = client.post(f"{url}/items/dmp", data={"_view": "item", "_from": "checklist", "state": "done"})
+    assert r.headers["location"] == f"{url}/item/dmp?from=checklist"
+    page = client.get(f"{url}/item/quality_system?from=checklist").text
+    assert "in the checklist" in page
+    assert client.get(f"{url}/item/nope").status_code == 404
