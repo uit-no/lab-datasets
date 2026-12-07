@@ -10,7 +10,7 @@
 {% set n_linked = docs|selectattr("data")|selectattr("data.link")|list|length %}
 {% set todo = st.todo_now %}
 {% set view = frm %}
-<nav class="crumbs"><a href="{{ url }}?view={{ frm }}">{{ icon("arrow-left") }} {{ pr.title }} · {{ "Checklist" if frm == "checklist" else "To do" }}</a></nav>
+<nav class="crumbs"><a href="{{ url }}?view={{ frm }}{{ "&phase=" ~ s.item.phase if frm == "checklist" }}#item-{{ s.id }}">{{ icon("arrow-left") }} {{ pr.title }} · {{ "Checklist" if frm == "checklist" else "To do" }}</a></nav>
 
 {% include "_project_header.html" %}
 {% include "_project_tabs.html" %}

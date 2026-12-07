@@ -190,24 +190,42 @@
 {# ======================= Checklist ======================= #}
 {% elif view == "checklist" %}
   <div class="pj-narrow">
-  {% for ph, title in checklist.PHASES.items() %}
+  {% set ck = url ~ "?view=checklist&phase=" %}
+  <nav class="phase-tabs" aria-label="Phases">
+    {% for ph, title in checklist.PHASES.items() %}
+    {% set live = st.phase(ph)|selectattr("applies")|list %}
+    {% set left = live|rejectattr("state", "in", checklist.SETTLED)|list|length %}
+    <a href="{{ ck ~ ph }}" {% if phase == ph %}aria-current="page"{% endif %}>{{ title }}
+      <span class="phase-count {{ 'is-clear' if not left }}" title="{{ left }} of {{ live|length }} not finished">{% if left %}{{ left }}{% else %}{{ icon("check") }}{% endif %}</span></a>
+    {% endfor %}
+    <a href="{{ ck }}all" {% if phase == "all" %}aria-current="page"{% endif %}>All</a>
+  </nav>
+  {% for ph, title in checklist.PHASES.items() if phase in (ph, "all") %}
   {% set items = st.phase(ph) %}
-  {% set main = items|selectattr("applies")|selectattr("core")|list %}
-  {% set more = items|selectattr("applies")|rejectattr("core")|list %}
+  {% set live = items|selectattr("applies")|list %}
+  {% set finished = live|selectattr("state", "in", checklist.SETTLED)|list %}
+  {% set main = live|selectattr("core")|rejectattr("state", "in", checklist.SETTLED)|list %}
+  {% set more = live|rejectattr("core")|rejectattr("state", "in", checklist.SETTLED)|list %}
   {% set gone = items|rejectattr("applies")|list %}
   <section class="card ck-phase">
     <h2 class="card-title">{{ title }}
-      <span class="small muted">{{ items|selectattr("applies")|selectattr("assessed")|list|length }} of {{ items|selectattr("applies")|list|length }} assessed</span></h2>
-    {% for s in main %}{{ item_block(s, pr, cl, emails, view) }}{% else %}<p class="muted small">Nothing in the main list for this phase.</p>{% endfor %}
+      <span class="small muted">{{ finished|length }} of {{ live|length }} finished</span></h2>
+    {% for s in main %}{{ item_block(s, pr, cl, emails, view) }}{% else %}<p class="muted small">{{ "Everything in the main list is finished." if finished else "Nothing in the main list for this phase." }}</p>{% endfor %}
     {% if more %}
     {% set open_more = more|rejectattr("assessed")|list|length %}
-    <details class="ck-more">
+    <details class="ck-more" data-keep="more-{{ ph }}">
       <summary>{{ more|length }} more item{{ "s" if more|length > 1 }} from the faculty checklist{% if open_more %} <span class="pill pill-warn">{{ open_more }} to confirm</span>{% endif %}</summary>
       {% for s in more %}{{ item_block(s, pr, cl, emails, view) }}{% endfor %}
     </details>
     {% endif %}
+    {% if finished %}
+    <details class="ck-more ck-finished" data-keep="finished-{{ ph }}">
+      <summary>{{ icon("check") }} {{ finished|length }} finished <span class="small muted">· done or not relevant</span></summary>
+      {% for s in finished %}{{ item_block(s, pr, cl, emails, view) }}{% endfor %}
+    </details>
+    {% endif %}
     {% if gone %}
-    <details class="ck-more">
+    <details class="ck-more" data-keep="gone-{{ ph }}">
       <summary class="muted">{{ gone|length }} item{{ "s" if gone|length > 1 }} that no longer appl{{ "y" if gone|length > 1 else "ies" }} after changing the start questions</summary>
       {% for s in gone %}{{ item_block(s, pr, cl, emails, view) }}{% endfor %}
     </details>

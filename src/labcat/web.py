@@ -707,12 +707,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                  headers={"Content-Disposition": f'attachment; filename="{project_id}.yaml"'})
 
     @app.get("/p/{project_id}", response_class=HTMLResponse)
-    def project_page(request: Request, project_id: str, view: str = "overview"):
+    def project_page(request: Request, project_id: str, view: str = "overview", phase: str | None = None):
         pr = get_project(project_id)
         view = {"guide": "todo"}.get(view, view)  # old links
         view = view if view in PROJECT_VIEWS else "overview"
         hist = cat.git.log(cat.project_path(pr.id), limit=1)
-        return render(request, "project.html", pr=pr, st=project_status(pr), view=view, cl=checklist.load(),
+        st = project_status(pr)
+        phase = phase if phase in (*checklist.PHASES, "all") else st.current_phase
+        return render(request, "project.html", pr=pr, st=st, view=view, phase=phase, cl=checklist.load(),
                       datasets=cat.datasets_of(pr.id), last=hist[0] if hist else None,
                       emails=email_drafts(request, pr))
 
@@ -799,7 +801,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             target = nxt if nxt and checklist.load().item(nxt) else item_id
             back = f"/p/{pr.id}/item/{target}" + ("?from=checklist" if frm == "checklist" else "")
         else:
-            back = f"/p/{pr.id}?view={view}#item-{item_id}"
+            phase = form.get("_phase")
+            phase = f"&phase={phase}" if view == "checklist" and phase in (*checklist.PHASES, "all") else ""
+            back = f"/p/{pr.id}?view={view}{phase}#item-{item_id}"
         background = request.headers.get("x-requested-with") == "fetch"
 
         def answer(msg: str, ok: bool = True):
@@ -884,7 +888,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def project_upgrade(request: Request, project_id: str):
         get_project(project_id)
         cat.upgrade_project(project_id, current_user(request))
-        return redirect(f"/p/{project_id}?view=checklist", "Checklist upgraded. New items are marked as not assessed yet.")
+        return redirect(f"/p/{project_id}?view=checklist&phase=all", "Checklist upgraded. New items are marked as not assessed yet.")
 
     @app.post("/p/{project_id}/retire")
     def project_retire(request: Request, project_id: str, retired: bool = Form(False)):

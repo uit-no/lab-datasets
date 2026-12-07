@@ -86,9 +86,11 @@
 {% set d = s.data %}
 {% set full = mode != "row" %}
 {% set page = "/p/" ~ pr.id ~ "/item/" ~ it.id ~ ("?from=checklist" if view == "checklist" else "") %}
-<article class="ck-item ck-{{ mode }} state-{{ s.state }} {% if not s.applies %}is-inactive{% endif %} {% if s.overdue %}is-overdue{% endif %}" id="item-{{ it.id }}">
+{% set settled = mode == "row" and s.state in checklist.SETTLED %}
+<article class="ck-item ck-{{ mode }} state-{{ s.state }} {% if settled %}is-settled{% endif %} {% if not s.applies %}is-inactive{% endif %} {% if s.overdue %}is-overdue{% endif %}" id="item-{{ it.id }}">
   <form method="post" action="/p/{{ pr.id }}/items/{{ it.id }}" data-encode class="ck-form">
     <input type="hidden" name="_view" value="{{ "item" if mode == "focus" else view }}">
+    {% if view == "checklist" and phase is defined %}<input type="hidden" name="_phase" value="{{ phase }}">{% endif %}
     {% if mode == "focus" %}<input type="hidden" name="_from" value="{{ frm }}">{% if next_id %}<input type="hidden" name="_next" value="{{ next_id }}">{% endif %}{% endif %}
     <div class="ck-head">
       <span class="ck-mark" title="{{ checklist.STATES[s.state] }}">{% if s.state == "done" %}{{ icon("check") }}{% elif s.state == "not_relevant" %}–{% elif s.state == "not_done" %}{{ icon("x") }}{% elif s.state == "waiting" %}{{ icon("clock") }}{% elif s.state == "in_progress" %}{{ icon("rotate-ccw") }}{% endif %}</span>
@@ -165,7 +167,8 @@
       {% for key, label, ic in states + [("done", "Done" if not it.turnaround else "Approved / done", "check"), ("not_done", "Not done", "x"), ("not_relevant", "Not relevant", "circle-help")] %}
       <button class="btn btn-sm ck-state ck-state-{{ key }}" name="state" value="{{ key }}" aria-pressed="{{ 'true' if s.state == key else 'false' }}">{{ label }}</button>
       {% endfor %}
-      {% if s.state != "open" %}<button class="link-btn small" name="state" value="open" title="Back to 'not assessed'">Reset</button>{% endif %}
+      {% if s.state != "open" %}<button class="link-btn small ck-reset" name="state" value="open" title="Back to 'not assessed'">Reset</button>{% endif %}
+      {% if settled %}<button type="button" class="btn btn-sm btn-ghost ck-show-states" data-show-states title="Change the state" aria-label="Change the state">…</button>{% endif %}
       <span class="spacer"></span>
       {% if full %}<button class="btn btn-sm btn-ghost ck-save" name="_save" value="1">{{ icon("save") }} Save fields</button>{% endif %}
       {% if mode == "focus" and next_id %}<button class="btn btn-sm btn-primary" name="_go" value="next" title="Save and go to the next item">{{ icon("save") }} Save &amp; next {{ icon("arrow-right") }}</button>{% endif %}

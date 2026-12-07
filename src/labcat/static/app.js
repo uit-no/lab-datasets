@@ -70,6 +70,12 @@
     }
   });
 
+  // Finished checklist rows show only their state; "…" brings back the other state buttons.
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-show-states]");
+    if (btn) btn.closest(".ck-item")?.classList.add("show-states");
+  });
+
   // Close open <details class="menu"> when clicking elsewhere.
   document.addEventListener("click", (e) => {
     document.querySelectorAll("details.menu[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; });

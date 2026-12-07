@@ -847,6 +847,20 @@ a.avatar:hover { text-decoration: none; filter: brightness(0.97); }
 .ck-row .ck-details[open] ~ .ck-actions .ck-save { display: inline-flex; }
 .ck-extra { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ck-more { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 4px; }
+.ck-item.is-settled:not(.show-states) .ck-state:not([aria-pressed="true"]),
+.ck-item.is-settled:not(.show-states) .ck-reset, .ck-item.show-states .ck-show-states { display: none; }
+.ck-show-states { padding-inline: 8px; letter-spacing: 0.1em; }
+.ck-finished > summary .icon { color: var(--ok); }
+.phase-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.phase-tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px;
+  color: var(--text-2); text-decoration: none; font-size: 0.9rem; background: var(--surface); }
+.phase-tabs a:hover { color: var(--text); border-color: var(--text-3); }
+.phase-tabs a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.phase-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 600; background: var(--warn-soft); color: var(--warn); }
+.phase-count.is-clear { background: transparent; color: inherit; }
+.phase-count .icon { width: 13px; height: 13px; }
+.phase-tabs a[aria-current="page"] .phase-count { background: rgb(255 255 255 / 0.25); color: #fff; }
 .ck-more > summary { cursor: pointer; font-weight: 550; display: flex; gap: 8px; align-items: center; padding: 4px 0; }
 .ck-phase .card-title { justify-content: space-between; }
 

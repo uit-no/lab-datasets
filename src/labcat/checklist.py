@@ -49,6 +49,7 @@ STAGES = {
     "closing": "Closing",
     "closed": "Closed",
 }
+STAGE_PHASE = {"setup": "before", "approvals": "before", "running": "running", "closing": "closing", "closed": "closing"}
 SETTLED = ("done", "not_relevant")  # states that unlock items which require this one
 TO_START = ("open", "not_done", "in_progress")  # still to be done by us
 UNFINISHED = TO_START + ("waiting",)  # still to be done, by us or by others
@@ -369,6 +370,11 @@ class ProjectStatus:
 
     def phase(self, phase: str) -> list[ItemStatus]:
         return [s for s in self.items if s.item.phase == phase]
+
+    @property
+    def current_phase(self) -> str:
+        """The checklist phase that matches the project's stage."""
+        return STAGE_PHASE[self.stage]
 
     @property
     def not_assessed(self) -> list[ItemStatus]:
