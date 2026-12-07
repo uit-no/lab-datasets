@@ -99,6 +99,7 @@
         {% elif mode == "card" %}<a class="ck-label" href="{{ page }}" title="Open on its own page">{{ it.title }}</a>
         {% else %}<h1 class="ck-label">{{ it.title }}</h1>{% endif %}
         {% if s.state == "waiting" %}<span class="ck-state-text ck-waiting">{{ icon("clock") }} sent{% if d.sent %} {{ d.sent|day }} · waiting {{ s.waiting_days }} day{{ "s" if s.waiting_days != 1 }}{% endif %}{% if it.wait %} <span class="muted">({{ it.wait.text }})</span>{% endif %}</span>
+        {% elif settled %}{% set bits = [d.date|day if d and d.date else None, d.reference if d else None]|select|list %}{% if bits %}<span class="ck-state-text">{{ bits|join(" · ") }}</span>{% endif %}
         {% elif s.state != "open" %}<span class="ck-state-text">{{ checklist.STATES[s.state] }}{% if d and d.date %} · {{ d.date|day }}{% endif %}{% if d and d.reference %} · {{ d.reference }}{% endif %}</span>{% endif %}
         {{ due_chip(s) }}
         {% if it.turnaround and s.state in checklist.TO_START %}<span class="ck-effort ck-effort-turnaround" title="Waits for others: start early">{{ icon("users") }} waits for others{% if it.wait %} · {{ it.wait.text }}{% endif %}</span>
@@ -156,7 +157,7 @@
         <input type="url" name="link" value="{{ link_value or '' }}" placeholder="https://…"></label>
       {% elif "link" in it.fields %}
       <div class="ck-field ck-links" data-links>
-        <span>{% if it.link_label %}{{ it.link_label }}{% else %}{{ "Links to the document in Teams" if it.document else "Links" }} <span class="muted">· e.g. one per language version</span>{% endif %}</span>
+        <span>{% if it.link_label %}{{ it.link_label }}{% else %}{{ "Links to the document in Teams" if it.document else "Links" }} <span class="muted">· add more if needed, e.g. one per language</span>{% endif %}</span>
         {% for l in (d.links if d else []) + [none] %}
         <div class="ck-link-row">
           <input type="text" name="link_label" value="{{ (l.label or '') if l else '' }}" placeholder="Label (optional)" aria-label="Label" class="ck-link-label">

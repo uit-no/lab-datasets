@@ -14,7 +14,7 @@
 {% set tabs = [
   ("overview", "Overview", "layout-grid", None),
   ("todo", "To do", "circle-check", todo|length or None),
-  ("checklist", "Checklist", "list", st.not_assessed|length or None),
+  ("checklist", "Checklist", "list", st.phase(st.current_phase)|selectattr("applies")|rejectattr("state", "in", checklist.SETTLED)|list|length or None),
   ("documents", "Documents", "file-text", n_linked ~ "/" ~ docs|length),
   ("datasets", "Datasets", "database", datasets|length or None),
 ] %}
