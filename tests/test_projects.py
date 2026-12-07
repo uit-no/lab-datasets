@@ -215,3 +215,13 @@ def test_item_page(client):
     page = client.get(f"{url}/item/quality_system?from=checklist").text
     assert "in the checklist" in page
     assert client.get(f"{url}/item/nope").status_code == 404
+
+
+def test_item_saves_in_background(client):
+    url = create(client)
+    fetch = {"X-Requested-With": "fetch"}
+    r = client.post(f"{url}/items/protocol", data={"state": "done", "_view": "checklist"}, headers=fetch)
+    assert r.status_code == 200 and r.json() == {"ok": True, "message": "Project description / protocol: done.",
+                                                 "url": f"{url}?view=checklist#item-protocol"}
+    r = client.post(f"{url}/items/protocol", data={"link": "javascript:alert(1)"}, headers=fetch)
+    assert r.status_code == 422 and not r.json()["ok"] and "Could not save" in r.json()["message"]

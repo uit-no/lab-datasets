@@ -5,9 +5,9 @@
 {%- endmacro %}
 
 {# The "?" that unfolds help text and links in place. #}
-{% macro help_toggle(text, links, cl, open=False) -%}
+{% macro help_toggle(text, links, cl, open=False, key=None) -%}
 {% if text or links %}
-<details class="ck-help" {% if open %}open{% endif %}>
+<details class="ck-help" {% if open %}open{% endif %}{% if key %} data-keep="{{ key }}"{% endif %}>
   <summary title="Help" aria-label="Help">{{ icon("circle-help") }}<span class="ck-help-label">Help</span></summary>
   <div class="help-body">
     {{ text|help }}
@@ -38,7 +38,7 @@
 
 {# Email draft with language tabs, copy buttons and a mailto: link. #}
 {% macro email_draft(item_id, drafts) -%}
-<details class="ck-email">
+<details class="ck-email" data-keep="mail-{{ item_id }}">
   <summary>{{ icon("at-sign") }} Email draft</summary>
   <div class="email-tabs">
     {% for lang, label in [("no", "Norsk"), ("en", "English")] %}
@@ -104,7 +104,7 @@
         {% if s.needed_for %}<span class="ck-tag ck-needed" title="Needed before these can be sent">needed for {{ s.needed_for|map(attribute="title")|join(", ") }}</span>{% endif %}
         {% if it.faculty %}<span class="ck-tag" title="Item from the faculty checklist">faculty</span>{% endif %}
         {% if not s.applies %}<span class="ck-tag">no longer applies</span>{% endif %}
-        {% if full and mode != "focus" %}{{ help_toggle(it.help, it.links, cl, open=help_open) }}{% endif %}
+        {% if full and mode != "focus" %}{{ help_toggle(it.help, it.links, cl, open=help_open, key="help-" ~ it.id) }}{% endif %}
       </div>
     </div>
     {% if mode == "focus" and (it.help or it.links) %}

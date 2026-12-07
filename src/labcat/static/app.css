@@ -816,6 +816,7 @@ a.avatar:hover { text-decoration: none; filter: brightness(0.97); }
 .ck-state-text { font-size: 0.82rem; color: var(--text-2); }
 .ck-tag { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-3); border: 1px solid var(--border); border-radius: 5px; padding: 0 5px; }
 .ck-item.is-inactive { opacity: 0.65; }
+.ck-item.is-busy { opacity: 0.7; transition: opacity 0.15s; }
 /* checklist rows: title and state buttons on one line, the rest below */
 .ck-row .ck-form { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: start; }
 .ck-row .ck-head { grid-column: 1; grid-row: 1; }

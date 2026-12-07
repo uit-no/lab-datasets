@@ -800,17 +800,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             back = f"/p/{pr.id}/item/{target}" + ("?from=checklist" if frm == "checklist" else "")
         else:
             back = f"/p/{pr.id}?view={view}#item-{item_id}"
+        background = request.headers.get("x-requested-with") == "fetch"
+
+        def answer(msg: str, ok: bool = True):
+            # Saved in the background (app.js): the page then reloads its content itself.
+            if background:
+                return JSONResponse({"ok": ok, "message": msg, "url": back}, status_code=200 if ok else 422)
+            return redirect(back, msg)
+
         try:
             cat.set_item(pr.id, item_id, values, current_user(request))
         except StoreError as e:
             msg = str(e)
             if e.errors:
                 msg = "Could not save: " + "; ".join(f"{k.split('.')[-1]}: {v}" for k, v in e.errors.items())
-            return redirect(back, msg)
+            return answer(msg, ok=False)
         item = checklist.load().item(item_id)
         state = values.get("state")
         msg = f"{item.title}: {checklist.STATES[state][0].lower() + checklist.STATES[state][1:]}." if state else f"{item.title}: saved."
-        return redirect(back, msg)
+        return answer(msg)
 
     @app.post("/p/{project_id}/datasets")
     async def project_link_datasets(request: Request, project_id: str):

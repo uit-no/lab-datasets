@@ -117,6 +117,65 @@
     return out;
   };
   window.apiGet = async (path, params) => (await fetch(`${path}?_enc=${pack(Object.entries(params))}`)).json();
+
+  // Checklist items save in the background: the clicked state shows at once, and once all saves
+  // are through, the page content is fetched again and swapped in, keeping the scroll position,
+  // folded/unfolded parts and anything typed meanwhile.
+  let pending = 0;
+  let queue = Promise.resolve();
+  const fieldKey = (el) => `${el.form?.getAttribute("action")}|${el.name}`;
+  const refreshMain = async (url) => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(r.status);
+    const doc = new DOMParser().parseFromString(await r.text(), "text/html");
+    const fresh = doc.getElementById("main");
+    const main = document.getElementById("main");
+    if (!fresh || !main) return;
+    const open = new Map([...main.querySelectorAll("details[data-keep]")].map((d) => [d.dataset.keep, d.open]));
+    const typed = new Map([...main.querySelectorAll("input, textarea")]
+      .filter((el) => el.name && el.type !== "hidden" && el.value !== el.defaultValue).map((el) => [fieldKey(el), el.value]));
+    const active = document.activeElement?.name ? fieldKey(document.activeElement) : null;
+    const y = window.scrollY;
+    main.replaceChildren(...fresh.childNodes);
+    main.querySelectorAll("details[data-keep]").forEach((d) => { if (open.has(d.dataset.keep)) d.open = open.get(d.dataset.keep); });
+    main.querySelectorAll("input, textarea").forEach((el) => {
+      const key = el.name && fieldKey(el);
+      if (typed.has(key)) el.value = typed.get(key);
+      if (key && key === active) el.focus({ preventScroll: true });
+    });
+    window.scrollTo(0, y);
+  };
+  document.addEventListener("submit", (e) => {
+    const form = e.target;
+    if (e.defaultPrevented || !form.matches("form.ck-form")) return;
+    e.preventDefault();
+    const fd = new FormData(form);
+    const by = e.submitter;
+    if (by?.name) fd.append(by.name, by.value);
+    const card = form.closest(".ck-item");
+    card?.classList.add("is-busy");
+    if (by?.name === "state") {
+      form.querySelectorAll("button[name=state]").forEach((b) => b.setAttribute("aria-pressed", String(b === by)));
+    }
+    pending += 1;
+    queue = queue.then(async () => {
+      let res;
+      try {
+        const r = await fetch(form.action, { method: "POST", body: packForm(fd), headers: { "X-Requested-With": "fetch" } });
+        res = await r.json();
+      } catch (err) {
+        res = { ok: false, message: "Could not save. Please reload the page and try again." };
+      }
+      pending -= 1;
+      window.toast(res.message);
+      if (res.ok && by?.name === "_go") { location.assign(res.url); return; }
+      if (pending === 0) {
+        try { await refreshMain(res.url || location.href); } catch (err) { location.reload(); }
+      }
+      card?.classList.remove("is-busy");
+    });
+  });
+
   document.addEventListener("submit", (e) => {
     const form = e.target;
     if (e.defaultPrevented || !form.matches("form[data-encode]")) return;
