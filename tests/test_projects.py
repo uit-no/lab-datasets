@@ -225,3 +225,16 @@ def test_item_saves_in_background(client):
                                                  "url": f"{url}?view=checklist#item-protocol"}
     r = client.post(f"{url}/items/protocol", data={"link": "javascript:alert(1)"}, headers=fetch)
     assert r.status_code == 422 and not r.json()["ok"] and "Could not save" in r.json()["message"]
+
+
+def test_checklist_shows_one_phase_and_folds_finished(client):
+    url = create(client)
+    client.post(f"{url}/edit", data={"_part": "answers", "answers.personal_data": "yes",
+                                     "answers.health_research": "no", "answers.registry_only": "no"})
+    page = client.get(f"{url}?view=checklist").text
+    assert '<h2 class="card-title">Before start' in page and '<h2 class="card-title">Closing the project' not in page
+    assert '<h2 class="card-title">Closing the project' in client.get(f"{url}?view=checklist&phase=closing").text
+    r = client.post(f"{url}/items/protocol", data={"state": "done", "_view": "checklist", "_phase": "before"})
+    assert r.headers["location"] == f"{url}?view=checklist&phase=before#item-protocol"
+    page = client.get(f"{url}?view=checklist").text
+    assert page.index('class="ck-more ck-finished"') < page.index('id="item-protocol"')
