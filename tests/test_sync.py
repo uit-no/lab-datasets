@@ -235,3 +235,17 @@ def test_admin_shows_server_settings(repo, remote, monkeypatch):
     assert "This server" in page and "set, ends …9876" in page and "secretsecret" not in page
     assert "Datasets loaded" in page
     assert "LABCAT_GIT_TOKEN=set, ends …9876\n" in __import__("html").unescape(page)
+
+
+def test_push_runs_in_background(cat, repo, remote, monkeypatch):
+    from labcat.store import Catalog
+
+    import threading
+
+    monkeypatch.setattr(Catalog, "push_in_background", True)
+    cat.save_dataset(minimal(), ME, create=True)
+    for t in threading.enumerate():
+        if t.name == "labcat-push":
+            t.join(5)
+    assert cat.git.unpushed() == 0
+    assert "Test study" in git(remote, "show", "HEAD:datasets/2020-test-study.yaml")

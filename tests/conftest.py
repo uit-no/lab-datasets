@@ -6,6 +6,9 @@ from labcat.gitrepo import GitRepo
 from labcat.models import Person
 from labcat.store import Catalog, init_data_repo
 
+# Push right away in tests, so they can check the remote after a save.
+Catalog.push_in_background = False
+
 ME = Person(id="matthias", name="Matthias Mittner", email="m@example.org")
 
 

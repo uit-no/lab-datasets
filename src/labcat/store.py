@@ -113,6 +113,8 @@ def validation_errors(e: ValidationError) -> dict[str, str]:
 
 
 class Catalog:
+    push_in_background = True  # tests switch this off to see pushes happen right away
+
     def __init__(self, root: Path, git: GitRepo, sandbox: bool = False):
         self.root = Path(root)
         self.git = git
@@ -130,6 +132,8 @@ class Catalog:
         self.modalities: list[Modality] = []
         self.site = Site()
         self._signature = None
+        self._parsed: dict = {}  # blob sha -> plain data, so a reload only parses changed files
+        self._push_pending = False
 
     # --- loading ---------------------------------------------------------
     def _read(self, rel: str) -> str | None:
@@ -155,21 +159,37 @@ class Catalog:
 
     def reload(self) -> None:
         with self.lock:
-            self.people = [Person.model_validate(p) for p in yamlio.plain(yamlio.load(self._read(PEOPLE) or "[]")) or []]
-            self.tags = sorted(set(yamlio.plain(yamlio.load(self._read(TAGS) or "[]")) or []))
-            self.modalities = [
-                Modality.model_validate(m) for m in yamlio.plain(yamlio.load(self._read(MODALITIES) or "[]")) or []
-            ]
+            parsed, cache = {}, self._parsed
+
+            def load(raw: bytes):
+                """File content as plain data; unchanged files are not parsed again."""
+                sha = blob_sha(raw)
+                if sha not in cache:
+                    cache[sha] = yamlio.plain(yamlio.load(raw.decode("utf-8")))
+                parsed[sha] = cache[sha]
+                return parsed[sha]
+
+            def read(rel: str, default: str):
+                p = self.root / rel
+                return load(p.read_bytes() if p.exists() else default.encode()) or yamlio.plain(yamlio.load(default))
+
+            def parse(cls, raw: bytes):
+                return cls.model_validate(load(raw))
+
+            self.people = [Person.model_validate(p) for p in read(PEOPLE, "[]")]
+            self.tags = sorted(set(read(TAGS, "[]")))
+            self.modalities = [Modality.model_validate(m) for m in read(MODALITIES, "[]")]
             try:
-                self.site = Site.model_validate(yamlio.plain(yamlio.load(self._read(SITE) or "{}")) or {})
+                self.site = Site.model_validate(read(SITE, "{}"))
             except Exception as e:  # noqa: BLE001
                 log.warning("could not read %s: %s", SITE, e)
                 self.site = Site()
+
             datasets, shas, broken = {}, {}, {}
             for f in sorted((self.root / DATASETS).glob("*.yaml")):
                 raw = f.read_bytes()
                 try:
-                    ds = Dataset.model_validate(yamlio.plain(yamlio.load(raw.decode("utf-8"))))
+                    ds = parse(Dataset, raw)
                     if ds.id != f.stem:
                         raise ValueError(f"id '{ds.id}' does not match the file name")
                 except (ValidationError, ValueError, Exception) as e:  # noqa: BLE001
@@ -182,7 +202,7 @@ class Catalog:
             for f in sorted((self.root / PROJECTS).glob("*.yaml")):
                 raw = f.read_bytes()
                 try:
-                    pr = Project.model_validate(yamlio.plain(yamlio.load(raw.decode("utf-8"))))
+                    pr = parse(Project, raw)
                     if pr.id != f.stem:
                         raise ValueError(f"id '{pr.id}' does not match the file name")
                 except Exception as e:  # noqa: BLE001
@@ -193,6 +213,7 @@ class Catalog:
                 pshas[pr.id] = blob_sha(raw)
             self.datasets, self.shas, self.broken = datasets, shas, broken
             self.projects, self.project_shas = projects, pshas
+            self._parsed = parsed
 
     # --- lookups ---------------------------------------------------------
     def person(self, pid: str | None) -> Person | None:
@@ -267,8 +288,26 @@ class Catalog:
         email = author.email or f"{author.id}@users.noreply.lab"
         sha = self.git.commit(paths, message, author.name, email)
         if not self.sandbox:
-            self._sync_step(self.git.push)
+            self._push_soon()
         return sha
+
+    def _push_soon(self) -> None:
+        """Push in a background thread, so a save does not wait for GitHub. Commits made meanwhile go
+        along in the same push; anything that fails is retried by the regular sync."""
+        if not self.push_in_background:
+            self._sync_step(self.git.push)
+            return
+        with self.lock:
+            if self._push_pending:
+                return
+            self._push_pending = True
+
+        def run():
+            with self.lock:
+                self._push_pending = False
+                self._sync_step(self.git.push)
+
+        threading.Thread(target=run, name="labcat-push", daemon=True).start()
 
     def sync(self) -> None:
         """Pull changes from the remote and push anything still waiting (runs every minute)."""
