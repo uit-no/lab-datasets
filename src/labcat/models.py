@@ -240,7 +240,7 @@ class ItemState(Model):
     sent: Annotated[dt.date | None, BeforeValidator(_blank_to_none)] = None  # when an application was sent
     date: Annotated[dt.date | None, BeforeValidator(_blank_to_none)] = None
     reference: OptStr = None
-    links: list[ItemLink] = []
+    links: Annotated[list[ItemLink], Field(max_length=20)] = []
     note: OptStr = None
 
     @model_validator(mode="before")

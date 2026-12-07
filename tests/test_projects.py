@@ -224,7 +224,10 @@ def test_item_saves_in_background(client):
     assert r.status_code == 200 and r.json() == {"ok": True, "message": "Project description / protocol: done.",
                                                  "url": f"{url}?view=checklist#item-protocol"}
     r = client.post(f"{url}/items/protocol", data={"link": "javascript:alert(1)"}, headers=fetch)
-    assert r.status_code == 422 and not r.json()["ok"] and "Could not save" in r.json()["message"]
+    assert r.status_code == 422 and not r.json()["ok"] and "starting with https://" in r.json()["message"]
+    many = {"link_url": [f"https://x.org/{i}" for i in range(21)], "link_label": [""] * 21}
+    r = client.post(f"{url}/items/protocol", data=many, headers=fetch)
+    assert r.status_code == 422 and "at most 20 links" in r.json()["message"]
 
 
 def test_checklist_shows_one_phase_and_folds_finished(client):

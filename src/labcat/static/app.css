@@ -196,6 +196,8 @@ a.chip:hover { border-color: var(--accent); color: var(--accent-text); text-deco
          box-shadow: var(--shadow-lg); animation: flash-in 0.25s ease-out; }
 .flash > .icon { color: #4ade80; }
 .flash .icon-btn { color: inherit; opacity: 0.7; width: 30px; height: 30px; }
+.flash-error { background: var(--danger); }
+.flash-error .icon-btn { font-size: 1.2rem; line-height: 1; }
 .flash.hide { opacity: 0; transform: translate(-50%, 10px); transition: 0.25s; }
 @keyframes flash-in { from { opacity: 0; transform: translate(-50%, 12px); } }
 

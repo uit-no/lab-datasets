@@ -19,14 +19,22 @@
     setTimeout(hide, 6000);
   }
 
-  // Toast for small confirmations (e.g. "Copied").
-  window.toast = (msg) => {
+  // Toast for small confirmations (e.g. "Copied"). Errors stay until they are closed.
+  window.toast = (msg, error = false) => {
     const t = document.createElement("div");
-    t.className = "flash";
-    t.setAttribute("role", "status");
-    t.textContent = msg;
+    t.className = error ? "flash flash-error" : "flash";
+    t.setAttribute("role", error ? "alert" : "status");
+    const hide = () => { t.classList.add("hide"); setTimeout(() => t.remove(), 300); };
+    t.append(Object.assign(document.createElement("span"), { textContent: msg }));
+    if (error) {
+      const x = Object.assign(document.createElement("button"), { type: "button", className: "icon-btn", textContent: "×" });
+      x.setAttribute("aria-label", "Close");
+      x.addEventListener("click", hide);
+      t.append(x);
+    } else {
+      setTimeout(hide, 1800);
+    }
     document.body.appendChild(t);
-    setTimeout(() => { t.classList.add("hide"); setTimeout(() => t.remove(), 300); }, 1800);
   };
 
   // Copy-to-clipboard buttons.
@@ -187,7 +195,7 @@
         res = { ok: false, message: "Could not save. Please reload the page and try again." };
       }
       pending -= 1;
-      window.toast(res.message);
+      window.toast(res.message, !res.ok);
       if (res.ok && by?.name === "_go") { location.assign(res.url); return; }
       if (pending === 0) {
         try { await refreshMain(res.url || location.href); } catch (err) { location.reload(); }

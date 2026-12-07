@@ -78,6 +78,19 @@ def web_url(text: str) -> str:
     return "https://" + text if text.lower().startswith("www.") else text
 
 
+def item_error(path: str, problem: str) -> str:
+    """A problem with a checklist item field, in words (path e.g. items.protocol.links.0.url)."""
+    parts = path.split(".")
+    if "links" in parts:
+        if parts[-1] == "links":
+            return "at most 20 links per item"
+        if parts[-1] == "url":
+            return "a link must be a web address starting with https:// (copy it from the browser's address bar)"
+    if parts[-1] in ("date", "sent"):
+        return "dates must be given as day, month and year"
+    return f"{parts[-1]}: {problem}"
+
+
 def read_query(request: Request) -> dict[str, str]:
     """Query parameters of the lookups, packed like forms (see `read_form`)."""
     packed = request.query_params.get("_enc")
@@ -827,7 +840,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except StoreError as e:
             msg = str(e)
             if e.errors:
-                msg = "Could not save: " + "; ".join(f"{k.split('.')[-1]}: {v}" for k, v in e.errors.items())
+                msg = "Could not save: " + "; ".join(item_error(k, v) for k, v in e.errors.items())
             return answer(msg, ok=False)
         item = checklist.load().item(item_id)
         state = values.get("state")
