@@ -248,7 +248,7 @@
           <td><div class="doc-name"><span class="doc-mark">{% if linked %}{{ icon("check") }}{% endif %}</span>
             <div><span class="doc-title">{{ s.item.document }}</span>
             {% if s.id == "dmp" %}<div class="small"><a href="{{ url }}/dmp">plan in the app ({{ dp.answered }}/{{ dp.total }})</a></div>{% endif %}</div></div></td>
-          <td>{% if linked %}<a href="{{ s.data.link }}" target="_blank" rel="noopener">{{ icon("external-link") }} open document</a>
+          <td>{% if linked %}{% for l in s.data.links %}<div><a href="{{ l.url }}" target="_blank" rel="noopener">{{ icon("external-link") }} {{ l.label or "open document" }}</a></div>{% endfor %}
             {% else %}<span class="muted">not linked</span>{% endif %}
             <div class="small muted">{{ checklist.STATES[s.state] }}</div></td>
           <td class="small">{% if s.data and s.data.date %}{{ s.data.date|day }}{% endif %}{% if s.data and s.data.reference %}<div class="muted">{{ s.data.reference }}</div>{% endif %}</td>

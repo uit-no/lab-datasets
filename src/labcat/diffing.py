@@ -90,6 +90,7 @@ def summarize_item(v: Any) -> str:
     """One-line description of a list item (e.g. a location or publication)."""
     if isinstance(v, dict):
         bits = [str(v.get(k)) for k in ("kind", "title", "doi", "url", "path", "state", "date", "reference", "link", "note") if v.get(k)]
+        bits += [": ".join(x for x in (link.get("label"), link.get("url")) if x) for link in v.get("links") or []]
         if v.get("is_backup"):
             bits.append("(backup)")
         return " · ".join(bits) or "(empty)"

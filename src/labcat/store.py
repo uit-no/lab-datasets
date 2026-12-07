@@ -593,7 +593,7 @@ class Catalog:
             return SaveResultProject(self.projects[pr.id], sha, merged)
 
     def set_item(self, project_id: str, item_id: str, values: dict, author: Person) -> SaveResultProject:
-        """Record the state (and date, reference, link, note) of one checklist item."""
+        """Record the state (and date, reference, links, note) of one checklist item."""
         with self.lock:
             self.refresh()
             pr = self.projects.get(project_id)
@@ -603,17 +603,23 @@ class Catalog:
             data = pr.to_yaml_data()
             # Fields not in `values` keep their value; empty ones are cleared.
             entry = dict(data.get("items", {}).get(item_id, {}))
-            for k in ("state", "sent", "date", "reference", "link", "note"):
+            for k in ("state", "sent", "date", "reference", "links", "note"):
                 if k in values:
                     entry[k] = values[k]
+            if item.link_target == "teams":  # the link is the project's Teams
+                if "link" in values:
+                    data["teams"] = values["link"] or None
+                entry.pop("links", None)
+            elif "link" in values:  # one link (scripts, old forms): replaces the first one
+                rest = entry.get("links") or []
+                entry["links"] = ([{"url": values["link"]}] if values["link"] else []) + rest[1:]
             if entry.get("state") == "waiting" and not entry.get("sent"):
                 entry["sent"] = dt.date.today().isoformat()  # "sent" button: today, unless a date was given
-            entry = {k: v for k, v in entry.items() if v not in (None, "")}
-            if item.link_target == "teams":
-                link = entry.pop("link", None)
-                if "link" in values:
-                    data["teams"] = link
-            if entry.get("state", "open") == "open" and len(entry) <= 1:
+            entry = {k: v for k, v in entry.items() if v not in (None, "", [])}
+            for link in entry.get("links", []):
+                if not link.get("label"):
+                    link.pop("label", None)
+            if entry.get("state", "open") == "open" and not set(entry) - {"state"}:  # nothing recorded
                 data.get("items", {}).pop(item_id, None)
             else:
                 data.setdefault("items", {})[item_id] = entry

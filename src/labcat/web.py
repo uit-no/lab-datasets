@@ -72,6 +72,12 @@ async def read_form(request: Request) -> FormData:
     return FormData(unpack(packed)) if isinstance(packed, str) else form
 
 
+def web_url(text: str) -> str:
+    """A typed address, with https:// added to www.…"""
+    text = text.strip()
+    return "https://" + text if text.lower().startswith("www.") else text
+
+
 def read_query(request: Request) -> dict[str, str]:
     """Query parameters of the lookups, packed like forms (see `read_form`)."""
     packed = request.query_params.get("_enc")
@@ -782,9 +788,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def project_item(request: Request, project_id: str, item_id: str):
         pr = get_project(project_id)
         form = await read_form(request)
-        values = {k: v.strip() for k, v in form.items() if k in ("state", "sent", "date", "reference", "link", "note")}
-        if values.get("link", "").lower().startswith("www."):
-            values["link"] = "https://" + values["link"]
+        values: dict = {k: v.strip() for k, v in form.items() if k in ("state", "sent", "date", "reference", "link", "note")}
+        if "link_url" in form:  # the item's links: pairs of link_url and link_label
+            urls, labels = form.getlist("link_url"), form.getlist("link_label")
+            values["links"] = [{"url": web_url(u), "label": (labels[i] if i < len(labels) else "").strip()}
+                               for i, u in enumerate(urls) if u.strip()]
+        if "link" in values:
+            values["link"] = web_url(values["link"])
         if "state" in values and values["state"] not in checklist.STATES:
             raise HTTPException(400)
         if form.get("_accept"):  # confirm the suggested answer

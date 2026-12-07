@@ -151,15 +151,26 @@
       {% if "reference" in it.fields %}
       <label class="ck-field ck-narrow"><span>Reference</span><input type="text" name="reference" value="{{ d.reference if d and d.reference else '' }}" placeholder="e.g. 812345"></label>
       {% endif %}
-      {% if "link" in it.fields %}
-      <label class="ck-field ck-wide"><span>{{ "Link to the team" if it.link_target == "teams" else "Link to the document in Teams" }}</span>
+      {% if "link" in it.fields and it.link_target == "teams" %}
+      <label class="ck-field ck-wide"><span>Link to the team</span>
         <input type="url" name="link" value="{{ link_value or '' }}" placeholder="https://…"></label>
+      {% elif "link" in it.fields %}
+      <div class="ck-field ck-links" data-links>
+        <span>{{ "Links to the document in Teams" if it.document else "Links" }} <span class="muted">· e.g. one per language version</span></span>
+        {% for l in (d.links if d else []) + [none] %}
+        <div class="ck-link-row">
+          <input type="text" name="link_label" value="{{ (l.label or '') if l else '' }}" placeholder="Label (optional)" aria-label="Label" class="ck-link-label">
+          <input type="url" name="link_url" value="{{ l.url if l else '' }}" placeholder="https://…" aria-label="Address">
+        </div>
+        {% endfor %}
+        <button type="button" class="link-btn small ck-add-link" data-add-link>{{ icon("plus") }} Add another link</button>
+      </div>
       {% endif %}
       <label class="ck-field ck-wide"><span>Note</span><input type="text" name="note" value="{{ d.note if d and d.note else '' }}" placeholder="optional"></label>
     </div>
     {% else %}
-    {% set link_value = pr.teams if it.link_target == "teams" else (d.link if d else None) %}
-    {% if link_value or (d and d.note) %}<p class="ck-row-info small">{% if link_value %}<a href="{{ link_value }}" target="_blank" rel="noopener">{{ icon("external-link") }} open link</a>{% endif %}{% if d and d.note %} <span class="muted">{{ d.note|truncate(80) }}</span>{% endif %}</p>{% endif %}
+    {% set row_links = [{"url": pr.teams, "label": None}] if it.link_target == "teams" and pr.teams else (d.links if d else []) %}
+    {% if row_links or (d and d.note) %}<p class="ck-row-info small">{% for l in row_links %}<a href="{{ l.url }}" target="_blank" rel="noopener">{{ icon("external-link") }} {{ l.label or ("open link" if loop.length == 1 else "link " ~ loop.index) }}</a>{% if not loop.last %} · {% endif %}{% endfor %}{% if d and d.note %} <span class="muted">{{ d.note|truncate(80) }}</span>{% endif %}</p>{% endif %}
     {% endif %}
 
     <div class="ck-actions" role="group" aria-label="State">

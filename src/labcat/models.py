@@ -9,7 +9,7 @@ import datetime as dt
 import re
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
 
 ID_PATTERN = r"^\d{4}-[a-z0-9]+(?:-[a-z0-9]+)*$"
 PERSON_ID_PATTERN = r"^[a-z][a-z0-9_-]*$"
@@ -226,6 +226,13 @@ def _prune(v):
 ItemStateName = Literal["open", "in_progress", "waiting", "done", "not_done", "not_relevant"]
 
 
+class ItemLink(Model):
+    """A link to a document of a checklist item, e.g. one language version of the information letter."""
+
+    url: WebUrl
+    label: OptStr = None
+
+
 class ItemState(Model):
     """What a project recorded for one checklist item."""
 
@@ -233,8 +240,24 @@ class ItemState(Model):
     sent: Annotated[dt.date | None, BeforeValidator(_blank_to_none)] = None  # when an application was sent
     date: Annotated[dt.date | None, BeforeValidator(_blank_to_none)] = None
     reference: OptStr = None
-    link: OptWebUrl = None
+    links: list[ItemLink] = []
     note: OptStr = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _single_link(cls, v):
+        """Files written before items had several links have one `link`."""
+        if isinstance(v, dict) and "link" in v:
+            v = dict(v)
+            link = v.pop("link")
+            if link:
+                v["links"] = [{"url": link}, *(v.get("links") or [])]
+        return v
+
+    @property
+    def link(self) -> str | None:
+        """The first link (the main document)."""
+        return self.links[0].url if self.links else None
 
 
 class ProjectSlack(Model):

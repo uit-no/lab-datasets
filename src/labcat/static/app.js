@@ -70,6 +70,17 @@
     }
   });
 
+  // Checklist item links: "Add another link" adds an empty row.
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-add-link]");
+    if (!btn) return;
+    const rows = btn.closest("[data-links]").querySelectorAll(".ck-link-row");
+    const row = rows[rows.length - 1].cloneNode(true);
+    row.querySelectorAll("input").forEach((i) => { i.value = ""; i.defaultValue = ""; });
+    btn.before(row);
+    row.querySelector("input[type=url]").focus();
+  });
+
   // Finished checklist rows show only their state; "…" brings back the other state buttons.
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-show-states]");
@@ -129,7 +140,10 @@
   // folded/unfolded parts and anything typed meanwhile.
   let pending = 0;
   let queue = Promise.resolve();
-  const fieldKey = (el) => `${el.form?.getAttribute("action")}|${el.name}`;
+  const fieldKey = (el) => {
+    const same = el.form ? [...el.form.elements].filter((x) => x.name === el.name) : [el];
+    return `${el.form?.getAttribute("action")}|${el.name}|${same.indexOf(el)}`;
+  };
   const refreshMain = async (url) => {
     const r = await fetch(url);
     if (!r.ok) throw new Error(r.status);

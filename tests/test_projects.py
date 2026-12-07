@@ -238,3 +238,30 @@ def test_checklist_shows_one_phase_and_folds_finished(client):
     assert r.headers["location"] == f"{url}?view=checklist&phase=before#item-protocol"
     page = client.get(f"{url}?view=checklist").text
     assert page.index('class="ck-more ck-finished"') < page.index('id="item-protocol"')
+
+
+def test_item_with_several_links(client, repo):
+    url = create(client)
+    data = {"state": "done", "link_label": ["English", "Norsk", ""], "link_url": ["https://x.org/en", "www.x.org/no", ""]}
+    assert client.post(f"{url}/items/consent_info", data=data).status_code == 303
+    text = (repo / "projects/2027-pupil-tms.yaml").read_text()
+    assert "label: English" in text and "url: https://www.x.org/no" in text and "link:" not in text
+    assert "English</a>" in client.get(f"{url}?view=documents").text
+    # a state button alone keeps the links; a single `link` replaces only the first one
+    client.post(f"{url}/items/consent_info", data={"state": "in_progress"})
+    client.post(f"{url}/items/consent_info", data={"link": "https://x.org/en2"})
+    text = (repo / "projects/2027-pupil-tms.yaml").read_text()
+    assert "https://x.org/en2" in text and "https://www.x.org/no" in text and "state: in_progress" in text
+
+
+def test_links_without_state_are_kept(client, repo):
+    url = create(client)
+    client.post(f"{url}/items/protocol", data={"link_url": ["https://x.org/p"], "link_label": [""]})
+    assert "https://x.org/p" in (repo / "projects/2027-pupil-tms.yaml").read_text()
+
+
+def test_old_single_link_is_read():
+    from labcat.models import ItemState
+
+    st = ItemState.model_validate({"state": "done", "link": "https://x.org/a"})
+    assert st.link == "https://x.org/a" and st.links[0].url == "https://x.org/a"

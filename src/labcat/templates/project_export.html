@@ -32,7 +32,7 @@
   {% if d.sent %}<span>{{ "Sendt" if lang == "no" else "Sent" }} {{ d.sent }}{% if s.state == "waiting" %}, {{ "venter på svar" if lang == "no" else "waiting for answer" }}{% endif %}</span>{% endif %}
   {% if d.date %}<span>{{ d.date }}</span>{% endif %}
   {% if d.reference %}<span>{{ d.reference }}</span>{% endif %}
-  {% if d.link %}<a href="{{ d.link }}">{{ d.link|truncate(70, true) }}</a>{% endif %}
+  {% for l in d.links %}<a href="{{ l.url }}">{% if l.label %}{{ l.label }}: {% endif %}{{ l.url|truncate(70, true) }}</a>{% endfor %}
   {% if d.note %}<span class="muted">{{ d.note }}</span>{% endif %}
 {% endif %}
 {% if s.item.link_target == "teams" and pr.teams %}<a href="{{ pr.teams }}">{{ pr.teams|truncate(70, true) }}</a>{% endif %}
