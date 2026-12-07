@@ -223,7 +223,7 @@ def _prune(v):
     return v
 
 
-ItemStateName = Literal["open", "waiting", "done", "not_done", "not_relevant"]
+ItemStateName = Literal["open", "in_progress", "waiting", "done", "not_done", "not_relevant"]
 
 
 class ItemState(Model):

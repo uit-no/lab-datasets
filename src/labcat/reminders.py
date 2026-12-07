@@ -34,7 +34,7 @@ def project_lines(pr, st: checklist.ProjectStatus, today: dt.date) -> list[str]:
     start = checklist.to_date(pr.period.start)
     if start and start <= today:
         open_before = [s for s in st.items if s.applies and s.core and s.item.phase == "before"
-                      and s.state in ("open", "not_done", "waiting") and s.id != "teams"]
+                      and s.state in checklist.UNFINISHED and s.id != "teams"]
         if open_before:
             names = ", ".join(s.item.title for s in open_before[:4]) + (" …" if len(open_before) > 4 else "")
             lines.append(f"The project has started, but these are still open: {names}.")

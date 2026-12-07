@@ -39,7 +39,7 @@
 {%- endmacro %}
 
 {% macro marks(s) -%}
-{% set mk = "not_done" if s.state == "waiting" else s.state %}
+{% set mk = "not_done" if s.state in ("waiting", "in_progress") else s.state %}
 {% for key in ["done", "not_done", "not_relevant"] %}
 <td class="x-mark {% if mk == key %}is-on{% endif %}">{{ "☒" if mk == key else "☐" }}</td>
 {% endfor %}

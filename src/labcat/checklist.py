@@ -23,11 +23,11 @@ from . import yamlio
 PATH = Path(__file__).with_name("checklist.yaml")
 FIGURES = Path(__file__).parent / "static" / "help"
 
-STATES = {"open": "Not assessed", "waiting": "Sent, waiting for answer", "done": "Done", "not_done": "Not done",
-          "not_relevant": "Not relevant"}
+STATES = {"open": "Not assessed", "in_progress": "In progress", "waiting": "Sent, waiting for answer", "done": "Done",
+          "not_done": "Not done", "not_relevant": "Not relevant"}
 STATE_LABELS = {
-    "en": {"open": "Not assessed", "waiting": "Sent, waiting for answer", "done": "Done", "not_done": "Not done", "not_relevant": "Not relevant"},
-    "no": {"open": "Ikke vurdert", "waiting": "Sendt, venter på svar", "done": "Utført", "not_done": "Ikke utført", "not_relevant": "Ikke relevant"},
+    "en": {"open": "Not assessed", "in_progress": "In progress", "waiting": "Sent, waiting for answer", "done": "Done", "not_done": "Not done", "not_relevant": "Not relevant"},
+    "no": {"open": "Ikke vurdert", "in_progress": "Pågår", "waiting": "Sendt, venter på svar", "done": "Utført", "not_done": "Ikke utført", "not_relevant": "Ikke relevant"},
 }
 EFFORTS = ("turnaround", "work", "tick")
 # Groups of the To do list, in order.
@@ -50,6 +50,8 @@ STAGES = {
     "closed": "Closed",
 }
 SETTLED = ("done", "not_relevant")  # states that unlock items which require this one
+TO_START = ("open", "not_done", "in_progress")  # still to be done by us
+UNFINISHED = TO_START + ("waiting",)  # still to be done, by us or by others
 REQUIRED_QUESTIONS = ("personal_data", "health_research", "registry_only")
 
 
@@ -313,7 +315,7 @@ def due_date(expr: str, project) -> dt.date | None:
 @dataclass
 class ItemStatus:
     item: Item
-    state: str  # open | done | not_done | not_relevant
+    state: str  # one of STATES
     data: Any  # the project's ItemState, or None
     applies: bool  # False: the answers changed and the item no longer applies (kept because it has a state)
     core: bool
@@ -335,7 +337,7 @@ class ItemStatus:
     @property
     def todo(self) -> bool:
         """Still to be done (shown in the guide); includes applications waiting for an answer."""
-        return self.state in ("open", "not_done", "waiting") or self.overdue
+        return self.state in UNFINISHED or self.overdue
 
     @property
     def group(self) -> str:
@@ -452,7 +454,7 @@ def evaluate(cl: Checklist, project, today: dt.date | None = None) -> ProjectSta
             dep = states.get(r)
             if dep and dep.applies and dep.state not in SETTLED and r in by_id:
                 st.locked_by.append(by_id[r])
-                if st.applies and st.core and st.state in ("open", "not_done"):
+                if st.applies and st.core and st.state in TO_START:
                     dep.needed_for.append(st.item)
         if not st.applies or not st.item.due:
             continue
@@ -460,7 +462,7 @@ def evaluate(cl: Checklist, project, today: dt.date | None = None) -> ProjectSta
         if st.state == "done" and st.item.repeat and st.data and st.data.date:
             n, unit = _offset(st.item.repeat)
             due = add(st.data.date, n, unit)
-        elif st.state in ("open", "not_done", "waiting"):
+        elif st.state in UNFINISHED:
             due = due_date(st.item.due, project)
         if due:
             st.due = due
@@ -475,12 +477,12 @@ def _stage(items: list[ItemStatus], project, route: str | None, today: dt.date) 
     if route is None:
         return "setup"
     live = [s for s in items if s.applies and s.core]
-    if any(s.item.phase == "before" and s.state in ("open", "not_done", "waiting") for s in live):
+    if any(s.item.phase == "before" and s.state in UNFINISHED for s in live):
         return "approvals"
     end = to_date(project.period.end, end=True)
     if end is None or end >= today:
         return "running"
-    if any(s.item.phase == "closing" and s.state in ("open", "not_done", "waiting") for s in live):
+    if any(s.item.phase == "closing" and s.state in UNFINISHED for s in live):
         return "closing"
     return "closed"
 
@@ -495,7 +497,7 @@ def _next(items: list[ItemStatus], stage: str) -> ItemStatus | None:
     if overdue:
         return min(overdue, key=lambda s: s.due)
     cands = sort_todo([s for s in items if s.applies and s.core and s.item.phase == phase
-                       and s.state in ("open", "not_done")])
+                       and s.state in TO_START])
     if not cands:
         return None
     ready_start = [s for s in cands if s.group == "start" and not s.locked_by]
@@ -509,7 +511,7 @@ def _next(items: list[ItemStatus], stage: str) -> ItemStatus | None:
         if s.group == "start":
             for x in s.locked_by:
                 counts[x.id] = counts.get(x.id, 0) + 1
-    pieces = [by_id[x] for x in counts if x in by_id and not by_id[x].locked_by and by_id[x].state in ("open", "not_done")]
+    pieces = [by_id[x] for x in counts if x in by_id and not by_id[x].locked_by and by_id[x].state in TO_START]
     if pieces:
         return min(pieces, key=lambda s: (-counts[s.id], order[s.id]))
     return cands[0]

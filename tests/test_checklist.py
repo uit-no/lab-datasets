@@ -86,6 +86,15 @@ def test_todo_order_and_waiting():
     assert "waiting" in dict(st.todo_groups()) and st.next.id in ("dmp", "consent_info")
 
 
+def test_in_progress_counts_as_assessed_but_not_finished():
+    cl = checklist.load()
+    st = checklist.evaluate(cl, project(answers=PSYCH, items={"consent_info": {"state": "in_progress"}}))
+    s = st.by_id("consent_info")
+    assert s.assessed and s.todo and s.group == "work" and s in st.todo_now
+    assert {x.id for x in s.needed_for} == {"ips_rec", "sikt"}  # applications still wait for it
+    assert st.stage == "approvals"
+
+
 def test_changed_answers_keep_recorded_items():
     pr = project(answers=PSYCH | {"health_research": "unsure"}, items={"rek_assessment": {"state": "done"}})
     pr = pr.model_copy(update={"answers": PSYCH})

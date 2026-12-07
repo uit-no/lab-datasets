@@ -91,7 +91,7 @@
     <input type="hidden" name="_view" value="{{ "item" if mode == "focus" else view }}">
     {% if mode == "focus" %}<input type="hidden" name="_from" value="{{ frm }}">{% if next_id %}<input type="hidden" name="_next" value="{{ next_id }}">{% endif %}{% endif %}
     <div class="ck-head">
-      <span class="ck-mark" title="{{ checklist.STATES[s.state] }}">{% if s.state == "done" %}{{ icon("check") }}{% elif s.state == "not_relevant" %}–{% elif s.state == "not_done" %}{{ icon("x") }}{% elif s.state == "waiting" %}{{ icon("clock") }}{% endif %}</span>
+      <span class="ck-mark" title="{{ checklist.STATES[s.state] }}">{% if s.state == "done" %}{{ icon("check") }}{% elif s.state == "not_relevant" %}–{% elif s.state == "not_done" %}{{ icon("x") }}{% elif s.state == "waiting" %}{{ icon("clock") }}{% elif s.state == "in_progress" %}{{ icon("rotate-ccw") }}{% endif %}</span>
       <div class="ck-title">
         {% if mode == "row" %}<a class="ck-label" href="{{ page }}">{{ it.title }}</a>
         {% elif mode == "card" %}<a class="ck-label" href="{{ page }}" title="Open on its own page">{{ it.title }}</a>
@@ -99,8 +99,8 @@
         {% if s.state == "waiting" %}<span class="ck-state-text ck-waiting">{{ icon("clock") }} sent{% if d.sent %} {{ d.sent|day }} · waiting {{ s.waiting_days }} day{{ "s" if s.waiting_days != 1 }}{% endif %}{% if it.wait %} <span class="muted">({{ it.wait.text }})</span>{% endif %}</span>
         {% elif s.state != "open" %}<span class="ck-state-text">{{ checklist.STATES[s.state] }}{% if d and d.date %} · {{ d.date|day }}{% endif %}{% if d and d.reference %} · {{ d.reference }}{% endif %}</span>{% endif %}
         {{ due_chip(s) }}
-        {% if it.turnaround and s.state in ("open", "not_done") %}<span class="ck-effort ck-effort-turnaround" title="Waits for others: start early">{{ icon("users") }} waits for others{% if it.wait %} · {{ it.wait.text }}{% endif %}</span>
-        {% elif it.effort == "work" and s.state in ("open", "not_done") %}<span class="ck-effort" title="Takes some work">{{ icon("pencil") }} some work</span>{% endif %}
+        {% if it.turnaround and s.state in checklist.TO_START %}<span class="ck-effort ck-effort-turnaround" title="Waits for others: start early">{{ icon("users") }} waits for others{% if it.wait %} · {{ it.wait.text }}{% endif %}</span>
+        {% elif it.effort == "work" and s.state in checklist.TO_START %}<span class="ck-effort" title="Takes some work">{{ icon("pencil") }} some work</span>{% endif %}
         {% if s.needed_for %}<span class="ck-tag ck-needed" title="Needed before these can be sent">needed for {{ s.needed_for|map(attribute="title")|join(", ") }}</span>{% endif %}
         {% if it.faculty %}<span class="ck-tag" title="Item from the faculty checklist">faculty</span>{% endif %}
         {% if not s.applies %}<span class="ck-tag">no longer applies</span>{% endif %}
@@ -114,7 +114,7 @@
     </div>
     {% endif %}
 
-    {% if s.locked_by and s.state in ("open", "not_done") and mode != "focus" %}
+    {% if s.locked_by and s.state in checklist.TO_START and mode != "focus" %}
     <p class="ck-wait">{{ icon("clock") }} {{ "Needs first" if it.turnaround else "Usually done after" }}: {% for x in s.locked_by %}<a href="/p/{{ pr.id }}/item/{{ x.id }}">{{ x.title }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
     {% endif %}
 
@@ -161,7 +161,7 @@
     {% endif %}
 
     <div class="ck-actions" role="group" aria-label="State">
-      {% set states = [("waiting", "Sent", "clock")] if it.turnaround else [] %}
+      {% set states = [("waiting", "Sent", "clock")] if it.turnaround else [("in_progress", "In progress", "rotate-ccw")] %}
       {% for key, label, ic in states + [("done", "Done" if not it.turnaround else "Approved / done", "check"), ("not_done", "Not done", "x"), ("not_relevant", "Not relevant", "circle-help")] %}
       <button class="btn btn-sm ck-state ck-state-{{ key }}" name="state" value="{{ key }}" aria-pressed="{{ 'true' if s.state == key else 'false' }}">{{ label }}</button>
       {% endfor %}

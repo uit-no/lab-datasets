@@ -1088,9 +1088,9 @@ a.avatar:hover { text-decoration: none; filter: brightness(0.97); }
 .ck-effort-turnaround { background: var(--warn-soft); color: var(--warn); }
 .ck-needed { border-color: color-mix(in srgb, var(--accent) 40%, transparent); color: var(--accent-text); text-transform: none; letter-spacing: 0; font-size: 0.75rem; }
 .ck-waiting { color: var(--accent-text); display: inline-flex; gap: 4px; align-items: center; }
-.state-waiting .ck-mark { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
-.state-waiting .ck-mark .icon { width: 13px; height: 13px; }
-.ck-state-waiting[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+.state-waiting .ck-mark, .state-in_progress .ck-mark { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+.state-waiting .ck-mark .icon, .state-in_progress .ck-mark .icon { width: 13px; height: 13px; }
+.ck-state-waiting[aria-pressed="true"], .ck-state-in_progress[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
 .todo-grp-hint { margin: -6px 0 6px; }
 .todo-grp-start { border-left: 4px solid var(--warn); }
 .todo-grp-waiting { border-left: 4px solid var(--accent); }
