@@ -156,7 +156,7 @@
         <input type="url" name="link" value="{{ link_value or '' }}" placeholder="https://…"></label>
       {% elif "link" in it.fields %}
       <div class="ck-field ck-links" data-links>
-        <span>{{ "Links to the document in Teams" if it.document else "Links" }} <span class="muted">· e.g. one per language version</span></span>
+        <span>{% if it.link_label %}{{ it.link_label }}{% else %}{{ "Links to the document in Teams" if it.document else "Links" }} <span class="muted">· e.g. one per language version</span>{% endif %}</span>
         {% for l in (d.links if d else []) + [none] %}
         <div class="ck-link-row">
           <input type="text" name="link_label" value="{{ (l.label or '') if l else '' }}" placeholder="Label (optional)" aria-label="Label" class="ck-link-label">

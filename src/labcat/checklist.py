@@ -86,6 +86,7 @@ class Item:
     suggest: list[Suggestion] = field(default_factory=list)
     fields: list[str] = field(default_factory=list)
     link_target: str | None = None
+    link_label: str | None = None  # label of the link fields, if not "Links to the document in Teams"
     extras: list[str] = field(default_factory=list)
     requires: list[str] = field(default_factory=list)
     due: str | None = None

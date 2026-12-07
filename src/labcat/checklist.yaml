@@ -306,12 +306,12 @@ items:
     core: false
     requires: [protocol]
     fields: [date, link]
+    link_label: Links to the registration (OSF, AsPredicted, journal, …)
     help: |
       Optional, but recommended for confirmatory studies: register hypotheses, design, sample
       size and planned analyses before collecting data, e.g. on OSF or AsPredicted. For a
       registered report, link the Stage 1 manuscript and the in-principle acceptance. The date
-      is the date of the registration; link the registration itself (and, if useful, the
-      document in Teams). Mark it "not relevant" for exploratory studies.
+      is the date of the registration. Mark it "not relevant" for exploratory studies.
     links: [osf_registries, aspredicted]
     added: 2026-12
 
