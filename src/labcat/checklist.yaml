@@ -143,6 +143,12 @@ links:
   research_ethics_guidelines:
     title: National research ethics guidelines (forskningsetikk.no)
     url: https://www.forskningsetikk.no/en/guidelines/
+  osf_registries:
+    title: OSF Registries – pre-register a study
+    url: https://osf.io/registries
+  aspredicted:
+    title: AsPredicted – short pre-registrations
+    url: https://aspredicted.org/
   nva:
     title: NVA – Nasjonalt vitenarkiv
     url: https://nva.sikt.no/
@@ -287,6 +293,25 @@ items:
       The protocol describes aims, design, participants, procedures and analyses. A
       preregistration or the method section of the ethics application usually works. Link the
       document in Teams.
+    added: 2026-12
+
+  - id: preregistration
+    effort: work
+    document: Pre-registration
+    phase: before
+    label:
+      en: Pre-registered the study (optional)
+      "no": Forhåndsregistrert studien (valgfritt)
+    core: false
+    requires: [protocol]
+    fields: [date, link]
+    help: |
+      Optional, but recommended for confirmatory studies: register hypotheses, design, sample
+      size and planned analyses before collecting data, e.g. on OSF or AsPredicted. For a
+      registered report, link the Stage 1 manuscript and the in-principle acceptance. The date
+      is the date of the registration; link the registration itself (and, if useful, the
+      document in Teams). Mark it "not relevant" for exploratory studies.
+    links: [osf_registries, aspredicted]
     added: 2026-12
 
   - id: dmp

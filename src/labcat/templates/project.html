@@ -168,7 +168,7 @@
     {% if folded %}
     <section class="card guide-hint">
       {{ icon("list") }}
-      <div><strong>{{ folded|length }} more item{{ "s" if folded|length > 1 }} from the faculty checklist to confirm.</strong>
+      <div><strong>{{ folded|length }} more item{{ "s" if folded|length > 1 }} to confirm, optional or from the faculty checklist.</strong>
         Most have a suggested answer: open the <a href="{{ url }}?view=checklist">checklist</a> and confirm them one by one. They appear in the export for the head of department.</div>
     </section>
     {% endif %}
@@ -214,7 +214,7 @@
     {% if more %}
     {% set open_more = more|rejectattr("assessed")|list|length %}
     <details class="ck-more" data-keep="more-{{ ph }}">
-      <summary>{{ more|length }} more item{{ "s" if more|length > 1 }} from the faculty checklist{% if open_more %} <span class="pill pill-warn">{{ open_more }} to confirm</span>{% endif %}</summary>
+      <summary>{{ more|length }} more item{{ "s" if more|length > 1 }} {{ "from the faculty checklist" if more|rejectattr("item.faculty")|list|length == 0 else "(optional, or from the faculty checklist)" }}{% if open_more %} <span class="pill pill-warn">{{ open_more }} to confirm</span>{% endif %}</summary>
       {% for s in more %}{{ item_block(s, pr, cl, emails, view) }}{% endfor %}
     </details>
     {% endif %}

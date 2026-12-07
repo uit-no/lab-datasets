@@ -48,3 +48,4 @@ linking_keys_deleted
 bio_destroyed
 data_archived
 registry_final_report
+preregistration
