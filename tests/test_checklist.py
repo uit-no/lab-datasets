@@ -151,4 +151,7 @@ def test_email_draft():
 def test_documents_are_only_document_items():
     pr = project(answers=PSYCH | {"personal_data": "no"}, items={"inst_leader_pre": {"state": "not_relevant"}})
     docs = [s.id for s in checklist.evaluate(checklist.load(), pr).documents()]
-    assert docs == ["protocol", "dmp", "consent_info", "ips_rec"]
+    assert docs == ["protocol", "preregistration", "dmp", "consent_info", "ips_rec"]
+    pr.items["preregistration"] = pr.items["inst_leader_pre"]  # optional documents can be ticked off
+    docs = [s.id for s in checklist.evaluate(checklist.load(), pr).documents()]
+    assert "preregistration" not in docs

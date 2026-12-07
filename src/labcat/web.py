@@ -804,7 +804,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             values["state"] = st.suggestion.state
             if not values.get("note"):
                 values["note"] = st.suggestion.reason
-        view = form.get("_view") if form.get("_view") in ("todo", "checklist", "item") else "todo"
+        view = form.get("_view") if form.get("_view") in ("todo", "checklist", "documents", "item") else "todo"
         if view == "item":  # on an item page: stay there, or go on to the next one
             frm = form.get("_from") if form.get("_from") in ("todo", "checklist") else "todo"
             nxt = form.get("_next") if form.get("_go") == "next" else None

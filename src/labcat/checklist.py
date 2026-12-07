@@ -94,6 +94,7 @@ class Item:
     links: list[str] = field(default_factory=list)
     email: str | None = None
     document: str | None = None  # name of the document this item links to (Documents tab)
+    optional: bool = False  # an optional document: listed in the Documents tab, to link or mark not relevant
     effort: str = "tick"  # turnaround | work | tick
     wait: dict | None = None  # usual waiting time of a turnaround item: {days, text}
     retired: str | None = None
@@ -194,6 +195,8 @@ def problems(cl: Checklist) -> list[str]:
             out.append(f"{i.id}: unknown effort '{i.effort}'")
         if i.wait and (not i.turnaround or "days" not in i.wait or "text" not in i.wait):
             out.append(f"{i.id}: wait needs effort: turnaround, days and text")
+        if i.optional and not i.document:
+            out.append(f"{i.id}: only a document item can be optional")
         if i.document and "link" not in i.fields:
             out.append(f"{i.id}: a document item needs the 'link' field")
         if i.email and i.email not in cl.emails:
@@ -391,10 +394,10 @@ class ProjectStatus:
         return round(100 * sum(s.assessed for s in live) / len(live)) if live else 0
 
     def documents(self) -> list[ItemStatus]:
-        """Documents the project needs: applicable document items in the main list (or already linked),
-        except those marked not relevant."""
+        """Documents the project needs: applicable document items in the main list, optional ones and
+        those already linked, except those marked not relevant."""
         return [s for s in self.items if s.applies and s.item.document
-                and s.state != "not_relevant" and (s.core or (s.data and s.data.link))]
+                and s.state != "not_relevant" and (s.core or s.item.optional or (s.data and s.data.link))]
 
     @property
     def todo_now(self) -> list[ItemStatus]:

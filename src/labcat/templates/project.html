@@ -246,18 +246,25 @@
         {% set linked = s.data and s.data.link %}
         <tr class="{{ 'is-linked' if linked else 'is-missing' }}">
           <td><div class="doc-name"><span class="doc-mark">{% if linked %}{{ icon("check") }}{% endif %}</span>
-            <div><span class="doc-title">{{ s.item.document }}</span>
+            <div><span class="doc-title">{{ s.item.document }}</span>{% if s.item.optional %} <span class="ck-tag">optional</span>{% endif %}
             {% if s.id == "dmp" %}<div class="small"><a href="{{ url }}/dmp">plan in the app ({{ dp.answered }}/{{ dp.total }})</a></div>{% endif %}</div></div></td>
           <td>{% if linked %}{% for l in s.data.links %}<div><a href="{{ l.url }}" target="_blank" rel="noopener">{{ icon("external-link") }} {{ l.label or "open document" }}</a></div>{% endfor %}
             {% else %}<span class="muted">not linked</span>{% endif %}
             <div class="small muted">{{ checklist.STATES[s.state] }}</div></td>
           <td class="small">{% if s.data and s.data.date %}{{ s.data.date|day }}{% endif %}{% if s.data and s.data.reference %}<div class="muted">{{ s.data.reference }}</div>{% endif %}</td>
-          <td class="doc-act"><a class="btn btn-sm {{ 'btn-ghost' if linked else '' }}" href="{{ url }}/item/{{ s.id }}?from=checklist">{{ "Edit" if linked else "Fill in" }}</a></td>
+          <td class="doc-act">
+            {% if s.item.optional and not linked %}
+            <form method="post" action="{{ url }}/items/{{ s.id }}" data-encode class="ck-form doc-skip">
+              <input type="hidden" name="_view" value="documents">
+              <button class="btn btn-sm btn-ghost" name="state" value="not_relevant" title="Not needed in this project">Not relevant</button>
+            </form>
+            {% endif %}
+            <a class="btn btn-sm {{ 'btn-ghost' if linked else '' }}" href="{{ url }}/item/{{ s.id }}?from=checklist">{{ "Edit" if linked else "Fill in" }}</a></td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
-    <p class="small muted docs-hint">Items marked “not relevant” in the checklist are left out.</p>
+    <p class="small muted docs-hint">Items marked “not relevant” in the checklist are left out; you can bring them back there.</p>
   </section>
 
 {# ======================= Datasets ======================= #}

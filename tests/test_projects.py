@@ -265,3 +265,12 @@ def test_old_single_link_is_read():
 
     st = ItemState.model_validate({"state": "done", "link": "https://x.org/a"})
     assert st.link == "https://x.org/a" and st.links[0].url == "https://x.org/a"
+
+
+def test_optional_document_can_be_skipped_from_documents(client):
+    url = create(client)
+    page = client.get(f"{url}?view=documents").text
+    assert "Pre-registration" in page and 'value="not_relevant"' in page
+    r = client.post(f"{url}/items/preregistration", data={"state": "not_relevant", "_view": "documents"})
+    assert r.headers["location"].startswith(f"{url}?view=documents")
+    assert "Pre-registration" not in client.get(f"{url}?view=documents").text
