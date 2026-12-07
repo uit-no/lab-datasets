@@ -93,7 +93,7 @@
     {% if view == "checklist" and phase is defined %}<input type="hidden" name="_phase" value="{{ phase }}">{% endif %}
     {% if mode == "focus" %}<input type="hidden" name="_from" value="{{ frm }}">{% if next_id %}<input type="hidden" name="_next" value="{{ next_id }}">{% endif %}{% endif %}
     <div class="ck-head">
-      <span class="ck-mark" title="{{ checklist.STATES[s.state] }}">{% if s.state == "done" %}{{ icon("check") }}{% elif s.state == "not_relevant" %}–{% elif s.state == "not_done" %}{{ icon("x") }}{% elif s.state == "waiting" %}{{ icon("clock") }}{% elif s.state == "in_progress" %}{{ icon("rotate-ccw") }}{% endif %}</span>
+      <span class="ck-mark" title="{{ checklist.STATES[s.state] }}">{% if s.state == "done" %}{{ icon("check") }}{% elif s.state == "not_relevant" %}–{% elif s.state == "waiting" %}{{ icon("clock") }}{% elif s.state == "in_progress" %}{{ icon("rotate-ccw") }}{% endif %}</span>
       <div class="ck-title">
         {% if mode == "row" %}<a class="ck-label" href="{{ page }}">{{ it.title }}</a>
         {% elif mode == "card" %}<a class="ck-label" href="{{ page }}" title="Open on its own page">{{ it.title }}</a>
@@ -176,7 +176,7 @@
 
     <div class="ck-actions" role="group" aria-label="State">
       {% set states = [("waiting", "Sent", "clock")] if it.turnaround else [("in_progress", "In progress", "rotate-ccw")] %}
-      {% for key, label, ic in states + [("done", "Done" if not it.turnaround else "Approved / done", "check"), ("not_done", "Not done", "x"), ("not_relevant", "Not relevant", "circle-help")] %}
+      {% for key, label, ic in states + [("done", "Done" if not it.turnaround else "Approved / done", "check"), ("not_relevant", "Not relevant", "circle-help")] %}
       <button class="btn btn-sm ck-state ck-state-{{ key }}" name="state" value="{{ key }}" aria-pressed="{{ 'true' if s.state == key else 'false' }}">{{ label }}</button>
       {% endfor %}
       {% if s.state != "open" %}<button class="link-btn small ck-reset" name="state" value="open" title="Back to 'not assessed'">Reset</button>{% endif %}

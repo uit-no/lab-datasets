@@ -24,7 +24,8 @@ PATH = Path(__file__).with_name("checklist.yaml")
 FIGURES = Path(__file__).parent / "static" / "help"
 
 STATES = {"open": "Not assessed", "in_progress": "In progress", "waiting": "Sent, waiting for answer", "done": "Done",
-          "not_done": "Not done", "not_relevant": "Not relevant"}
+          "not_relevant": "Not relevant"}
+# STATE_LABELS keeps "not_done": the column of the faculty form (export) for everything not finished.
 STATE_LABELS = {
     "en": {"open": "Not assessed", "in_progress": "In progress", "waiting": "Sent, waiting for answer", "done": "Done", "not_done": "Not done", "not_relevant": "Not relevant"},
     "no": {"open": "Ikke vurdert", "in_progress": "Pågår", "waiting": "Sendt, venter på svar", "done": "Utført", "not_done": "Ikke utført", "not_relevant": "Ikke relevant"},
@@ -51,7 +52,7 @@ STAGES = {
 }
 STAGE_PHASE = {"setup": "before", "approvals": "before", "running": "running", "closing": "closing", "closed": "closing"}
 SETTLED = ("done", "not_relevant")  # states that unlock items which require this one
-TO_START = ("open", "not_done", "in_progress")  # still to be done by us
+TO_START = ("open", "in_progress")  # still to be done by us
 UNFINISHED = TO_START + ("waiting",)  # still to be done, by us or by others
 REQUIRED_QUESTIONS = ("personal_data", "health_research", "registry_only")
 

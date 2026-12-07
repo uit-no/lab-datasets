@@ -31,7 +31,7 @@ def test_create_answer_and_tick(client, repo):
     text = (repo / "projects/2027-pupil-tms.yaml").read_text()
     assert "teams: https://teams.microsoft.com/l/team/x" in text and "teams:\n    state: done" in text
     # a state button keeps the fields already filled in
-    client.post(f"{url}/items/ips_rec", data={"state": "not_done", "reference": "2027/04"})
+    client.post(f"{url}/items/ips_rec", data={"state": "in_progress", "reference": "2027/04"})
     client.post(f"{url}/items/ips_rec", data={"state": "done"})
     pr = client.app.state.cat.projects["2027-pupil-tms"]
     assert pr.items["ips_rec"].state == "done" and pr.items["ips_rec"].reference == "2027/04"
@@ -266,6 +266,7 @@ def test_links_without_state_are_kept(client, repo):
 def test_old_single_link_is_read():
     from labcat.models import ItemState
 
+    assert ItemState.model_validate({"state": "not_done"}).state == "in_progress"  # state dropped in 2026-12
     st = ItemState.model_validate({"state": "done", "link": "https://x.org/a"})
     assert st.link == "https://x.org/a" and st.links[0].url == "https://x.org/a"
 

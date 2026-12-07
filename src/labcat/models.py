@@ -223,7 +223,10 @@ def _prune(v):
     return v
 
 
-ItemStateName = Literal["open", "in_progress", "waiting", "done", "not_done", "not_relevant"]
+ItemStateName = Annotated[
+    Literal["open", "in_progress", "waiting", "done", "not_relevant"],
+    BeforeValidator(lambda v: "in_progress" if v == "not_done" else v),  # "not done" was dropped in 2026-12
+]
 
 
 class ItemLink(Model):
